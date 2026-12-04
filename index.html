@@ -374,6 +374,129 @@
     .route-scroll::-webkit-scrollbar { width: 5px; }
     .route-scroll::-webkit-scrollbar-track { background: transparent; }
     .route-scroll::-webkit-scrollbar-thumb { background: var(--border); border-radius: 999px; }
+
+    /* Mobile drawer handle (hidden on desktop) */
+    #mobileDrawerHandle {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      width: 100%;
+      padding: 8px 12px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--foreground);
+      cursor: pointer;
+    }
+    .drawer-grip {
+      width: 34px;
+      height: 4px;
+      border-radius: 999px;
+      background: var(--border);
+      margin: 0 auto 4px;
+    }
+    #infoCloseBtn {
+      display: none;
+      margin-left: auto;
+      padding: 1px 6px;
+      border-radius: 4px;
+      font-size: 13px;
+      line-height: 1.2;
+      opacity: 0.78;
+      pointer-events: auto;
+    }
+    #infoCloseBtn:hover { opacity: 1; }
+
+    /* Mobile Responsive Layout (<= 768px): Full-bleed map + Bottom Sheet Drawer */
+    @media (max-width: 768px) {
+      #appRoot {
+        padding: 6px 8px 0 8px !important;
+        gap: 6px !important;
+      }
+      #topBar {
+        flex-wrap: nowrap;
+        padding-bottom: 6px;
+        gap: 6px;
+      }
+      .toolbar-left {
+        display: none;
+      }
+      .toolbar-right {
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        width: 100%;
+        padding-bottom: 2px;
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: none;
+      }
+      .toolbar-right::-webkit-scrollbar { display: none; }
+      #mainArea {
+        position: relative;
+        flex-direction: column;
+        gap: 0;
+      }
+      #mapWrap {
+        width: 100%;
+        flex: 1 1 0%;
+        border-radius: 10px 10px 0 0;
+      }
+      #keyLegend {
+        display: none !important;
+      }
+      #infoCard {
+        top: 8px;
+        left: 8px;
+        right: 8px;
+        max-width: none;
+        padding: 8px 10px;
+      }
+      #infoCloseBtn {
+        display: inline-flex;
+      }
+      #scaleBar {
+        bottom: 10px;
+        left: 10px;
+        padding: 3px 7px;
+        font-size: 11px;
+      }
+      #zoomControls {
+        bottom: 10px;
+        right: 10px;
+      }
+      .zoom-btn {
+        width: 34px;
+        height: 34px;
+      }
+      #sidePanel {
+        position: relative;
+        width: 100% !important;
+        flex: 0 0 auto;
+        border-left: 0;
+        border-top: 1px solid var(--card-border);
+        border-radius: 14px 14px 0 0;
+        padding: 0 10px 8px 10px;
+        background: var(--background);
+        box-shadow: 0 -6px 24px rgba(0, 0, 0, 0.35);
+        transition: height 0.22s ease;
+        z-index: 20;
+        overflow: hidden;
+      }
+      #sidePanel.drawer-collapsed {
+        height: 46px !important;
+        padding-bottom: 0;
+      }
+      #sidePanel.drawer-collapsed .side-top,
+      #sidePanel.drawer-collapsed #routeList,
+      #sidePanel.drawer-collapsed .side-footer {
+        display: none;
+      }
+      #sidePanel.drawer-open {
+        height: 52vh !important;
+        max-height: 460px;
+      }
+      #mobileDrawerHandle {
+        display: flex;
+      }
+    }
   </style>
 </head>
 <body class="bg-transparent text-[var(--foreground)] antialiased p-0 m-0 select-none">
@@ -421,7 +544,8 @@
           <div style="display:flex;align-items:center;gap:6px;font-weight:600;">
             <span id="infoDot" style="display:inline-block;width:9px;height:9px;border-radius:999px;flex-shrink:0;background:#FFB020;box-shadow:0 0 8px #FFB020;"></span>
             <span id="infoTag" style="font-size:11px;padding:1px 5px;border-radius:4px;font-weight:600;display:none;"></span>
-            <span id="infoTitle">上海高架与地铁双网</span>
+            <span id="infoTitle" style="flex:1;min-width:0;">上海高架与地铁双网</span>
+            <button id="infoCloseBtn" title="关闭详情">✕</button>
           </div>
           <div id="infoDesc" style="margin-top:3px;line-height:1.45;">
             高架为发光实线 · 地铁为官色虚线与站点，点击任意板块高亮周边配套
@@ -477,8 +601,15 @@
         </div>
       </div>
 
-      <!-- Separated Right Sidebar Legend -->
-      <div id="sidePanel">
+      <!-- Separated Right Sidebar Legend (becomes Bottom Sheet Drawer on Mobile) -->
+      <div id="sidePanel" class="drawer-collapsed">
+        <button id="mobileDrawerHandle" type="button">
+          <span style="display:flex;align-items:center;gap:6px;">
+            <span id="drawerArrow" style="font-size:11px;opacity:0.8;">▲</span>
+            <span>图例与搜索（高架 · 地铁 · 三甲 · 房价）</span>
+          </span>
+          <span id="drawerHint" style="font-size:11px;color:var(--primary);font-weight:600;">展开</span>
+        </button>
         <div class="side-top">
           <div style="display:flex;align-items:center;justify-content:space-between;font-size:12px;">
             <span style="font-weight:600;">图例索引</span>
@@ -506,7 +637,7 @@
         </div>
         <div id="routeList" class="route-scroll"></div>
         <div class="side-footer">
-          <span>OSM + 25-26 公开均价</span>
+          <span>© OpenStreetMap · 25-26 公开均价</span>
           <span id="zoomBadge" style="font-family:ui-monospace,SFMono-Regular,Menlo,monospace;">1.0×</span>
         </div>
       </div>
@@ -749,6 +880,10 @@
     const infoTitle = document.getElementById("infoTitle");
     const infoDesc = document.getElementById("infoDesc");
     const infoProx = document.getElementById("infoProx");
+    const infoCloseBtn = document.getElementById("infoCloseBtn");
+    const mobileDrawerHandle = document.getElementById("mobileDrawerHandle");
+    const drawerArrow = document.getElementById("drawerArrow");
+    const drawerHint = document.getElementById("drawerHint");
     const keyLegend = document.getElementById("keyLegend");
     const scaleBar = document.getElementById("scaleBar");
     const scaleLine = document.getElementById("scaleLine");
@@ -764,6 +899,19 @@
 
     function isFullViewportMode() {
       return isTopLevel || window.innerHeight > 540;
+    }
+
+    function isMobileScreen() {
+      return window.innerWidth <= 768;
+    }
+
+    function setDrawerOpen(open) {
+      state.drawerOpen = !!open;
+      sidePanel.classList.toggle("drawer-open", state.drawerOpen);
+      sidePanel.classList.toggle("drawer-collapsed", !state.drawerOpen);
+      drawerArrow.textContent = state.drawerOpen ? "▼" : "▲";
+      drawerHint.textContent = state.drawerOpen ? "收起" : "展开";
+      setTimeout(syncCanvasSize, 240);
     }
 
     function applyStandaloneThemeIfNeeded() {
@@ -800,14 +948,19 @@
 
     function applyResponsiveLayout() {
       const full = isFullViewportMode();
-      if (full) {
+      const mob = isMobileScreen();
+      if (full || mob) {
         document.documentElement.style.overflow = "hidden";
         document.body.style.overflow = "hidden";
-        appRoot.style.padding = "10px 14px 12px 14px";
+        appRoot.style.padding = mob ? "6px 8px 0 8px" : "10px 14px 12px 14px";
         appRoot.style.height = window.innerHeight + "px";
         mainArea.style.height = "auto";
         mainArea.style.flex = "1 1 0%";
-        sidePanel.style.width = window.innerWidth >= 1100 ? "256px" : "216px";
+        if (!mob) {
+          sidePanel.style.width = window.innerWidth >= 1100 ? "256px" : "216px";
+        } else {
+          sidePanel.style.width = "100%";
+        }
       } else {
         document.documentElement.style.overflow = "";
         document.body.style.overflow = "";
@@ -820,10 +973,11 @@
     }
 
     function computeDefaultView() {
-      const spanW = 1080;
-      const spanH = 920;
+      const portrait = viewH > viewW * 1.1;
+      const spanW = portrait ? 920 : 1080;
+      const spanH = portrait ? 980 : 920;
       baseFitScale = Math.min(viewW / spanW, viewH / spanH);
-      return { cx: 775, cy: 555, scale: baseFitScale };
+      return { cx: portrait ? 755 : 775, cy: 555, scale: baseFitScale };
     }
 
     function syncCanvasSize() {
@@ -1898,6 +2052,9 @@
     }
 
     function focusItem(item) {
+      if (isMobileScreen() && state.drawerOpen) {
+        setDrawerOpen(false);
+      }
       if (item.kind === "hospital") {
         flyTo(item.x, item.y, Math.max(state.scale, baseFitScale * 3.1));
         return;
@@ -2034,6 +2191,13 @@
     function updateInfoCard() {
       const activeRef = state.hovered || state.selected;
       const item = findItem(activeRef);
+      const mob = isMobileScreen();
+      if (mob && !item) {
+        infoCard.style.display = "none";
+        updateOverlaysTheme();
+        return;
+      }
+      infoCard.style.display = "block";
       if (item) {
         if (item.kind === "hospital") {
           infoProx.style.display = "none";
@@ -2485,6 +2649,13 @@
     btnPlates.addEventListener("click", () => { state.showPlates = !state.showPlates; syncUI(); });
     btnLandmarks.addEventListener("click", () => { state.showLandmarks = !state.showLandmarks; syncUI(); });
     btnShowAll.addEventListener("click", resetView);
+    infoCloseBtn.addEventListener("click", () => {
+      state.selected = null;
+      state.hovered = null;
+      state.plateSpotlight = null;
+      syncUI();
+    });
+    mobileDrawerHandle.addEventListener("click", () => setDrawerOpen(!state.drawerOpen));
     tabAll.addEventListener("click", () => { state.legendTab = "all"; syncUI(); });
     tabElev.addEventListener("click", () => { state.legendTab = "elevated"; syncUI(); });
     tabMetro.addEventListener("click", () => { state.legendTab = "metro"; syncUI(); });
@@ -2604,13 +2775,29 @@
       a.click();
     });
 
+    const activePointers = new Map();
+    let pinchLastDist = 0;
+    let pinchLastMid = null;
+    let pinchUsed = false;
+
     canvas.addEventListener("pointerdown", e => {
-      state.dragging = true;
-      state.dragMoved = false;
-      state.animating = false;
-      state.dragStartX = e.clientX;
-      state.dragStartY = e.clientY;
+      activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
       canvas.setPointerCapture(e.pointerId);
+      state.animating = false;
+
+      if (activePointers.size === 1) {
+        state.dragging = true;
+        state.dragMoved = false;
+        pinchUsed = false;
+        state.dragStartX = e.clientX;
+        state.dragStartY = e.clientY;
+      } else if (activePointers.size === 2) {
+        state.dragging = false;
+        pinchUsed = true;
+        const pts = Array.from(activePointers.values());
+        pinchLastDist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
+        pinchLastMid = { x: (pts[0].x + pts[1].x) / 2, y: (pts[0].y + pts[1].y) / 2 };
+      }
     });
 
     canvas.addEventListener("pointermove", e => {
@@ -2618,7 +2805,38 @@
       const sx = e.clientX - rect.left;
       const sy = e.clientY - rect.top;
 
-      if (state.dragging) {
+      if (activePointers.has(e.pointerId)) {
+        activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      }
+
+      // Two-finger pinch-to-zoom & pan
+      if (activePointers.size === 2) {
+        const pts = Array.from(activePointers.values());
+        const dist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
+        const mid = { x: (pts[0].x + pts[1].x) / 2, y: (pts[0].y + pts[1].y) / 2 };
+        if (pinchLastDist > 0 && dist > 0) {
+          const midSx = mid.x - rect.left;
+          const midSy = mid.y - rect.top;
+          const [beforeX, beforeY] = screenToMap(midSx, midSy);
+          const factor = dist / pinchLastDist;
+          const nextScale = Math.max(baseFitScale * 0.65, Math.min(baseFitScale * 10, state.scale * factor));
+          state.scale = state.targetScale = nextScale;
+          state.cx = state.targetCx = beforeX - (midSx - viewW / 2) / nextScale;
+          state.cy = state.targetCy = beforeY - (midSy - viewH / 2) / nextScale;
+          if (pinchLastMid) {
+            state.cx -= (mid.x - pinchLastMid.x) / nextScale;
+            state.cy -= (mid.y - pinchLastMid.y) / nextScale;
+            state.targetCx = state.cx;
+            state.targetCy = state.cy;
+          }
+          render();
+        }
+        pinchLastDist = dist;
+        pinchLastMid = mid;
+        return;
+      }
+
+      if (state.dragging && activePointers.size === 1) {
         const dx = e.clientX - state.dragStartX;
         const dy = e.clientY - state.dragStartY;
         if (Math.abs(dx) > 3 || Math.abs(dy) > 3) state.dragMoved = true;
@@ -2632,20 +2850,35 @@
         return;
       }
 
-      const hit = hitTestAny(sx, sy);
-      const changed = (hit?.kind !== state.hovered?.kind) || (hit?.id !== state.hovered?.id);
-      if (changed) {
-        state.hovered = hit;
-        canvas.style.cursor = hit ? "pointer" : "grab";
-        updateInfoCard();
-        render();
+      if (e.pointerType === "mouse") {
+        const hit = hitTestAny(sx, sy);
+        const changed = (hit?.kind !== state.hovered?.kind) || (hit?.id !== state.hovered?.id);
+        if (changed) {
+          state.hovered = hit;
+          canvas.style.cursor = hit ? "pointer" : "grab";
+          updateInfoCard();
+          render();
+        }
       }
     });
 
-    canvas.addEventListener("pointerup", e => {
+    function handlePointerEnd(e) {
+      activePointers.delete(e.pointerId);
+      if (activePointers.size < 2) {
+        pinchLastDist = 0;
+        pinchLastMid = null;
+      }
+      if (activePointers.size === 1) {
+        // Seamlessly continue single-finger pan after lifting one finger from pinch
+        const rem = Array.from(activePointers.values())[0];
+        state.dragging = true;
+        state.dragStartX = rem.x;
+        state.dragStartY = rem.y;
+        return;
+      }
       if (!state.dragging) return;
       state.dragging = false;
-      if (!state.dragMoved) {
+      if (!state.dragMoved && !pinchUsed) {
         const rect = canvas.getBoundingClientRect();
         const hit = hitTestAny(e.clientX - rect.left, e.clientY - rect.top);
         if (hit) {
@@ -2659,10 +2892,14 @@
           }
         } else if (state.selected) {
           state.selected = null;
+          state.plateSpotlight = null;
           syncUI();
         }
       }
-    });
+    }
+
+    canvas.addEventListener("pointerup", handlePointerEnd);
+    canvas.addEventListener("pointercancel", handlePointerEnd);
 
     canvas.addEventListener("pointerleave", () => {
       if (!state.dragging && state.hovered) {

@@ -154,6 +154,45 @@
     .prox-val {
       flex: 1;
       min-width: 0;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+    }
+    .prox-chip {
+      pointer-events: auto;
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      padding: 1px 6px;
+      border-radius: 4px;
+      border: 1px solid rgba(148,163,184,0.28);
+      background: rgba(148,163,184,0.10);
+      font-size: 11px;
+      line-height: 1.4;
+      cursor: pointer;
+      transition: border-color 0.12s, background 0.12s, transform 0.12s;
+    }
+    .prox-chip:hover,
+    .prox-chip.is-hovered {
+      border-color: var(--chip-col, #38bdf8);
+      background: rgba(56,189,248,0.18);
+      transform: translateY(-0.5px);
+    }
+    #hoverTip {
+      pointer-events: none;
+      position: absolute;
+      z-index: 35;
+      display: none;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 9px;
+      border-radius: 7px;
+      font-size: 12px;
+      font-weight: 600;
+      white-space: nowrap;
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.32);
     }
     #keyLegend {
       pointer-events: none;
@@ -538,6 +577,7 @@
     <div id="mainArea">
       <div id="mapWrap">
         <canvas id="mapCanvas"></canvas>
+        <div id="hoverTip"></div>
 
         <!-- Floating Info Card -->
         <div id="infoCard">
@@ -829,6 +869,7 @@
       priceBand: "all", // "all" | "lt4" | "4_6" | "6_8" | "8_10" | "10p"
       selected: null,   // { kind: "elevated"|"metro"|"hospital"|"plate", id: string } | null
       hovered: null,    // { kind: "elevated"|"metro"|"hospital"|"plate", id: string } | null
+      pointerPos: null, // { x, y } relative to mapWrap for cursor hover tooltip
       plateSpotlight: null, // computed nearest { plate, elevated[], metro[], hsr, hospitals[], elevIds, metroIds, hospIds }
       cx: 775,
       cy: 555,
@@ -881,6 +922,7 @@
     const infoDesc = document.getElementById("infoDesc");
     const infoProx = document.getElementById("infoProx");
     const infoCloseBtn = document.getElementById("infoCloseBtn");
+    const hoverTip = document.getElementById("hoverTip");
     const mobileDrawerHandle = document.getElementById("mobileDrawerHandle");
     const drawerArrow = document.getElementById("drawerArrow");
     const drawerHint = document.getElementById("drawerHint");
@@ -1319,10 +1361,14 @@
       c.restore();
 
       const spot = !exportMode ? state.plateSpotlight : null;
+      const spotHoverRoute =
+        spot && state.hovered && (state.hovered.kind === "elevated" || state.hovered.kind === "metro")
+          ? state.hovered
+          : null;
       const hasSelection = !!(state.selected && state.selected.kind !== "hospital" && state.selected.kind !== "plate");
       const metroSelectedOrHovered =
         (state.selected && state.selected.kind === "metro") ||
-        (state.hovered && state.hovered.kind === "metro");
+        (!spot && state.hovered && state.hovered.kind === "metro");
 
       // Helper to render metro lines (unfocused pass goes BELOW elevated roads; focused metro rises ABOVE!)
       function drawMetroLines(onlyFocused) {
@@ -1331,16 +1377,24 @@
           ? 2.8
           : Math.min(2.6, Math.max(1.5, (viewH > 550 ? 1.85 : 1.5) + Math.log2(Math.max(1, relZoom)) * 0.4));
 
-        for (const line of MAP.metro) {
+        // Ensure hovered metro draws last (on top of other spotlighted metro lines)
+        const orderedMetro = [...MAP.metro].sort((a, b) => {
+          const pa = isItemMatch(state.hovered, "metro", a.id) ? 2 : isItemMatch(state.selected, "metro", a.id) ? 1 : 0;
+          const pb = isItemMatch(state.hovered, "metro", b.id) ? 2 : isItemMatch(state.selected, "metro", b.id) ? 1 : 0;
+          return pa - pb;
+        });
+
+        for (const line of orderedMetro) {
           const isSel = isItemMatch(state.selected, "metro", line.id);
           const isHov = isItemMatch(state.hovered, "metro", line.id);
           const isSpot = !!(spot && spot.metroIds.has(line.id));
           const isFocus = isSel || isHov || isSpot;
           if (onlyFocused !== isFocus) continue;
 
-          const isDimmed = (hasSelection && !isFocus) || (!!spot && !isSpot);
+          const isDimmed = (hasSelection && !isFocus) || (!!spot && !isSpot && !isHov);
+          const isSoftenedBySpotHover = !!(spotHoverRoute && isSpot && !isHov);
           const col = getMetroColor(line);
-          const w = (metroScreenW * (isFocus ? 1.65 : 1.0)) / sc;
+          const w = (metroScreenW * (isHov && spot ? 2.05 : (isFocus ? 1.65 : 1.0))) / sc;
           const isExpressRail = line.id === "mmag" || line.id === "mair";
 
           c.save();
@@ -1357,24 +1411,25 @@
             c.stroke();
           } else if (isFocus) {
             // Focused metro line: crisp glow + solid rail + prominent station dots!
+            const mult = isSoftenedBySpotHover ? 0.42 : 1.0;
             c.lineCap = "round";
-            c.globalAlpha = dark ? 0.34 : 0.24;
+            c.globalAlpha = (dark ? (isHov ? 0.44 : 0.34) : 0.24) * mult;
             c.strokeStyle = col;
-            c.lineWidth = w * 3.2;
+            c.lineWidth = w * (isHov ? 3.8 : 3.2);
             c.stroke();
 
-            c.globalAlpha = 0.9;
+            c.globalAlpha = 0.9 * mult;
             c.strokeStyle = pal.metroCasing;
             c.lineWidth = w * 1.65;
             c.stroke();
 
-            c.globalAlpha = 1.0;
+            c.globalAlpha = 1.0 * mult;
             c.strokeStyle = col;
             c.lineWidth = w * 1.15;
             c.stroke();
 
             // Subtle white dashed center track ticks to retain rail identity
-            c.globalAlpha = 0.72;
+            c.globalAlpha = 0.72 * mult;
             c.strokeStyle = "#ffffff";
             c.lineWidth = w * 0.32;
             c.setLineDash([4 / sc, 6 / sc]);
@@ -1401,12 +1456,12 @@
           // Station beads: always on focused metro line, OR when zoomed in / metro-only mode!
           const showStops = isFocus || (!isDimmed && (!state.showElevated || relZoom >= 1.35 || exportMode));
           if (showStops && line.stops.length >= 2) {
-            const stopR = (isFocus ? (exportMode ? 5.2 : 3.2) : (exportMode ? 3.2 : 2.0)) / sc;
+            const stopR = (isHov && spot ? 3.8 : (isFocus ? (exportMode ? 5.2 : 3.2) : (exportMode ? 3.2 : 2.0))) / sc;
             c.save();
             c.fillStyle = pal.stopFill;
             c.strokeStyle = col;
             c.lineWidth = (isFocus ? (exportMode ? 2.6 : 1.7) : (exportMode ? 1.6 : 1.1)) / sc;
-            c.globalAlpha = isFocus ? 1.0 : (state.showElevated ? 0.85 : 0.95);
+            c.globalAlpha = isSoftenedBySpotHover ? 0.38 : (isFocus ? 1.0 : (state.showElevated ? 0.85 : 0.95));
             for (let i = 0; i < line.stops.length; i += 2) {
               c.beginPath();
               c.arc(line.stops[i], line.stops[i + 1], stopR, 0, Math.PI * 2);
@@ -1428,8 +1483,8 @@
           : Math.min(4.6, Math.max(2.6, (viewH > 550 ? 3.3 : 2.5) + Math.log2(Math.max(1, relZoom)) * 0.7));
 
         const ordered = [...MAP.elevated].sort((a, b) => {
-          const pa = (isItemMatch(state.selected, "elevated", a.id) || (spot && spot.elevIds.has(a.id)) ? 2 : isItemMatch(state.hovered, "elevated", a.id) ? 1 : 0);
-          const pb = (isItemMatch(state.selected, "elevated", b.id) || (spot && spot.elevIds.has(b.id)) ? 2 : isItemMatch(state.hovered, "elevated", b.id) ? 1 : 0);
+          const pa = isItemMatch(state.hovered, "elevated", a.id) ? 3 : (isItemMatch(state.selected, "elevated", a.id) || (spot && spot.elevIds.has(a.id)) ? 2 : 0);
+          const pb = isItemMatch(state.hovered, "elevated", b.id) ? 3 : (isItemMatch(state.selected, "elevated", b.id) || (spot && spot.elevIds.has(b.id)) ? 2 : 0);
           return pa - pb;
         });
 
@@ -1438,9 +1493,10 @@
           const isHov = isItemMatch(state.hovered, "elevated", road.id);
           const isSpot = !!(spot && spot.elevIds.has(road.id));
           const isBoosted = isSel || isHov || isSpot;
-          const isDimmed = (hasSelection && !isBoosted) || (metroSelectedOrHovered && !isBoosted) || (!!spot && !isSpot);
-          const color = getElevatedColor(road, isBoosted);
-          const w = (baseScreenW * (isBoosted ? 1.45 : (road.group === "ring" || road.group === "core" ? 1.06 : 0.94))) / sc;
+          const isDimmed = (hasSelection && !isBoosted) || (metroSelectedOrHovered && !isBoosted) || (!!spot && !isSpot && !isHov);
+          const isSoftenedBySpotHover = !!(spotHoverRoute && isSpot && !isHov);
+          const color = getElevatedColor(road, isSel || isHov);
+          const w = (baseScreenW * (isHov && spot ? 1.7 : (isBoosted ? 1.45 : (road.group === "ring" || road.group === "core" ? 1.06 : 0.94)))) / sc;
 
           c.save();
           c.lineCap = "round";
@@ -1454,40 +1510,42 @@
             c.lineWidth = w * 0.9;
             c.stroke();
           } else if (dark) {
-            c.globalAlpha = isBoosted ? 0.36 : 0.22;
+            const mult = isSoftenedBySpotHover ? 0.36 : 1.0;
+            c.globalAlpha = (isBoosted ? 0.36 : 0.22) * mult;
             c.strokeStyle = color;
             c.lineWidth = w * (isBoosted ? 4.6 : 3.6);
             c.stroke();
 
-            c.globalAlpha = isBoosted ? 0.66 : 0.46;
+            c.globalAlpha = (isBoosted ? 0.66 : 0.46) * mult;
             c.lineWidth = w * (isBoosted ? 2.4 : 1.95);
             c.stroke();
 
-            c.globalAlpha = 1.0;
+            c.globalAlpha = 1.0 * mult;
             c.lineWidth = w * 1.15;
             c.stroke();
 
-            c.globalAlpha = isBoosted ? 0.82 : 0.56;
+            c.globalAlpha = (isBoosted ? 0.82 : 0.56) * mult;
             c.strokeStyle = "#ffffff";
             c.lineWidth = w * 0.34;
             c.stroke();
           } else {
-            c.globalAlpha = isBoosted ? 0.34 : 0.22;
+            const mult = isSoftenedBySpotHover ? 0.36 : 1.0;
+            c.globalAlpha = (isBoosted ? 0.34 : 0.22) * mult;
             c.strokeStyle = color;
             c.lineWidth = w * 3.4;
             c.stroke();
 
-            c.globalAlpha = 0.54;
+            c.globalAlpha = 0.54 * mult;
             c.strokeStyle = "#0f172a";
             c.lineWidth = w * 1.65;
             c.stroke();
 
-            c.globalAlpha = 1.0;
+            c.globalAlpha = 1.0 * mult;
             c.strokeStyle = color;
             c.lineWidth = w * 1.25;
             c.stroke();
 
-            c.globalAlpha = 0.68;
+            c.globalAlpha = 0.68 * mult;
             c.strokeStyle = "#ffffff";
             c.lineWidth = w * 0.32;
             c.stroke();
@@ -1903,20 +1961,26 @@
           c.restore();
         }
 
-        // Connector -> #1 Nearest Elevated Road
-        if (spot.elevated[0]) {
-          const e0 = spot.elevated[0];
-          const [ex, ey] = mapToScreen(e0.nx, e0.ny, W, H, cx, cy, sc);
-          const eCol = getElevatedColor(e0.road, true);
-          drawConnector(ex, ey, eCol, `高架 ${e0.distKm.toFixed(1)}km`, true);
+        // Connector -> Nearest Elevated Road (#1 by default, or #2 if hovered!)
+        const activeElevSpot =
+          (spotHoverRoute && spotHoverRoute.kind === "elevated"
+            ? spot.elevated.find(e => e.road.id === spotHoverRoute.id)
+            : null) || spot.elevated[0];
+        if (activeElevSpot) {
+          const [ex, ey] = mapToScreen(activeElevSpot.nx, activeElevSpot.ny, W, H, cx, cy, sc);
+          const eCol = getElevatedColor(activeElevSpot.road, true);
+          drawConnector(ex, ey, eCol, `${activeElevSpot.road.short} ${activeElevSpot.distKm.toFixed(1)}km`, true);
         }
 
-        // Connector -> #1 Nearest Metro Line
-        if (spot.metro[0]) {
-          const m0 = spot.metro[0];
-          const [mx, my] = mapToScreen(m0.nx, m0.ny, W, H, cx, cy, sc);
-          const mCol = getMetroColor(m0.line);
-          drawConnector(mx, my, mCol, `${m0.line.short} ${m0.distKm.toFixed(1)}km`, true);
+        // Connector -> Nearest Metro Line (#1 by default, or #2 if hovered!)
+        const activeMetroSpot =
+          (spotHoverRoute && spotHoverRoute.kind === "metro"
+            ? spot.metro.find(m => m.line.id === spotHoverRoute.id)
+            : null) || spot.metro[0];
+        if (activeMetroSpot) {
+          const [mx, my] = mapToScreen(activeMetroSpot.nx, activeMetroSpot.ny, W, H, cx, cy, sc);
+          const mCol = getMetroColor(activeMetroSpot.line);
+          drawConnector(mx, my, mCol, `${activeMetroSpot.line.short} ${activeMetroSpot.distKm.toFixed(1)}km`, true);
         }
 
         // Connector -> #1 Nearest Hospital
@@ -2092,7 +2156,10 @@
 
     function resetView() {
       state.selected = null;
+      state.hovered = null;
+      state.pointerPos = null;
       state.plateSpotlight = null;
+      hoverTip.style.display = "none";
       const def = computeDefaultView();
       flyTo(def.cx, def.cy, def.scale);
       syncUI();
@@ -2134,6 +2201,35 @@
       }
 
       const [mx, my] = screenToMap(sx, sy);
+
+      // 3. When a plate spotlight is active, prioritize its highlighted nearest elevated & metro lines
+      if (state.plateSpotlight) {
+        const sp = state.plateSpotlight;
+        const spotThresh = 12.5 / state.scale;
+        let spotBest = null;
+        let spotBestD2 = spotThresh * spotThresh;
+
+        const scanSpot = (list, kind, bias) => {
+          for (const item of list) {
+            const [bx0, by0, bx1, by1] = item.bbox;
+            if (mx < bx0 - spotThresh || mx > bx1 + spotThresh || my < by0 - spotThresh || my > by1 + spotThresh) continue;
+            for (const arr of item.lines) {
+              for (let i = 0; i < arr.length - 2; i += 2) {
+                const d2 = distToSegSq(mx, my, arr[i], arr[i + 1], arr[i + 2], arr[i + 3]) * bias;
+                if (d2 < spotBestD2) {
+                  spotBestD2 = d2;
+                  spotBest = { kind, id: item.id };
+                }
+              }
+            }
+          }
+        };
+
+        scanSpot(sp.metro.map(m => m.line), "metro", 0.9);
+        scanSpot(sp.elevated.map(e => e.road), "elevated", 0.95);
+        if (spotBest) return spotBest;
+      }
+
       const threshMap = 9.5 / state.scale;
       const threshSq = threshMap * threshMap;
       let best = null;
@@ -2188,8 +2284,87 @@
       }
     }
 
+    function updateProxChipHighlight() {
+      for (const chip of infoProx.querySelectorAll(".prox-chip")) {
+        const active = isItemMatch(state.hovered, chip.dataset.kind, chip.dataset.id);
+        chip.classList.toggle("is-hovered", !!active);
+      }
+    }
+
+    function updateHoverTip() {
+      const hov = state.hovered;
+      if (!hov || !state.pointerPos || state.dragging || (hov.kind !== "elevated" && hov.kind !== "metro")) {
+        hoverTip.style.display = "none";
+        return;
+      }
+      const item = findItem(hov);
+      if (!item) {
+        hoverTip.style.display = "none";
+        return;
+      }
+      const dark = state.darkMap;
+      const isMetro = hov.kind === "metro";
+      const col = isMetro ? getMetroColor(item) : getElevatedColor(item, true);
+
+      let distBadge = "";
+      if (state.plateSpotlight) {
+        const sp = state.plateSpotlight;
+        let km = null;
+        if (isMetro) {
+          const hitM = sp.metro.find(m => m.line.id === item.id);
+          km = hitM ? hitM.distKm : closestMetroPoint(sp.plate.x, sp.plate.y, item).distKm;
+        } else {
+          const hitE = sp.elevated.find(e => e.road.id === item.id);
+          km = hitE ? hitE.distKm : closestPointOnLines(sp.plate.x, sp.plate.y, item.lines).distKm;
+        }
+        if (km !== null) {
+          distBadge = `<span style="font-size:11px;font-weight:500;opacity:0.82;">距${sp.plate.n} ${km.toFixed(1)}km</span>`;
+        }
+      }
+
+      if (isMetro) {
+        const darkText = item.id === "m3" || item.id === "m2" || item.id === "m16";
+        hoverTip.innerHTML = `
+          <span class="metro-badge" style="background:${item.color};color:${darkText ? "#0f172a" : "#ffffff"};">${item.badge}</span>
+          <span>${item.name}</span>
+          ${distBadge}
+        `;
+      } else {
+        hoverTip.innerHTML = `
+          <span style="display:inline-block;width:14px;height:4px;border-radius:99px;background:${col};box-shadow:0 0 8px ${col};"></span>
+          <span style="font-size:11px;padding:0 4px;border-radius:3px;background:rgba(251,191,36,0.18);color:${dark ? "#fcd34d" : "#b45309"};">高架</span>
+          <span>${item.name}</span>
+          ${distBadge}
+        `;
+      }
+
+      hoverTip.style.background = dark ? "rgba(8, 16, 30, 0.94)" : "rgba(255, 255, 255, 0.96)";
+      hoverTip.style.border = `1.5px solid ${col}`;
+      hoverTip.style.color = dark ? "#f8fafc" : "#0f172a";
+      hoverTip.style.display = "inline-flex";
+
+      const tipW = hoverTip.offsetWidth || 160;
+      const tipH = hoverTip.offsetHeight || 28;
+      let lx = state.pointerPos.x + 14;
+      let ly = state.pointerPos.y - tipH - 12;
+      if (lx + tipW > viewW - 8) lx = state.pointerPos.x - tipW - 14;
+      if (lx < 8) lx = 8;
+      if (ly < 8) ly = state.pointerPos.y + 16;
+      if (ly + tipH > viewH - 8) ly = viewH - tipH - 8;
+      hoverTip.style.left = lx + "px";
+      hoverTip.style.top = ly + "px";
+    }
+
     function updateInfoCard() {
-      const activeRef = state.hovered || state.selected;
+      // When a plate spotlight is active, keep the card anchored on the selected plate
+      // while hovering nearby elevated/metro routes (the floating cursor tooltip + map highlight show the route!)
+      const keepPlateCard =
+        state.plateSpotlight &&
+        state.selected &&
+        state.selected.kind === "plate" &&
+        state.hovered &&
+        (state.hovered.kind === "elevated" || state.hovered.kind === "metro");
+      const activeRef = keepPlateCard ? state.selected : (state.hovered || state.selected);
       const item = findItem(activeRef);
       const mob = isMobileScreen();
       if (mob && !item) {
@@ -2222,22 +2397,61 @@
           const srcLabel = item.e ? "区级参考均值估算" : "2025–2026 公开市场参考口径";
           infoDesc.textContent = `${item.m || ""}｜${srcLabel}`;
 
-          // Show structured proximity panel when this plate is selected (or hovered while no other selection)
+          // Show structured proximity panel with hoverable route chips
           const sp = (state.plateSpotlight && state.plateSpotlight.plate.id === item.id)
             ? state.plateSpotlight
             : computePlateSpotlight(item);
           if (sp) {
-            const elevTxt = sp.elevated.map((e, i) => `${i === 0 ? "<strong>" + e.road.short + "</strong>" : e.road.short} ${e.distKm.toFixed(1)}km`).join(" · ");
-            const metroTxt = sp.metro.map((m, i) => `${i === 0 ? "<strong>" + m.line.short + "</strong>" : m.line.short} ${m.distKm.toFixed(1)}km`).join(" · ");
-            const hsrTxt = sp.hsr ? `<strong>${sp.hsr.station.name}</strong> ${sp.hsr.distKm.toFixed(1)}km（直线）` : "—";
-            const hospTxt = sp.hospitals.map((h, i) => `${i === 0 ? "<strong>" + h.hospital.short + "</strong>" : h.hospital.short} ${h.distKm.toFixed(1)}km`).join(" · ");
+            const elevChips = sp.elevated.map((e, i) => {
+              const col = getElevatedColor(e.road, true);
+              return `<button type="button" class="prox-chip" data-kind="elevated" data-id="${e.road.id}" style="--chip-col:${col};"><span style="display:inline-block;width:8px;height:3px;border-radius:99px;background:${col};"></span>${i === 0 ? "<strong>" + e.road.short + "</strong>" : e.road.short} ${e.distKm.toFixed(1)}km</button>`;
+            }).join("");
+            const metroChips = sp.metro.map((m, i) => {
+              const col = getMetroColor(m.line);
+              return `<button type="button" class="prox-chip" data-kind="metro" data-id="${m.line.id}" style="--chip-col:${col};"><span style="display:inline-block;width:8px;height:0;border-top:2px dashed ${col};"></span>${i === 0 ? "<strong>" + m.line.short + "</strong>" : m.line.short} ${m.distKm.toFixed(1)}km</button>`;
+            }).join("");
+            const hsrTxt = sp.hsr ? `<span style="padding:1px 2px;"><strong>${sp.hsr.station.name}</strong> ${sp.hsr.distKm.toFixed(1)}km（直线）</span>` : "—";
+            const hospChips = sp.hospitals.map((h, i) => {
+              const hc = HOSP_COLORS[h.hospital.cat] || HOSP_COLORS.general;
+              return `<button type="button" class="prox-chip" data-kind="hospital" data-id="${h.hospital.id}" style="--chip-col:${hc.bg};"><span style="color:${hc.bg};font-weight:800;">+</span>${i === 0 ? "<strong>" + h.hospital.short + "</strong>" : h.hospital.short} ${h.distKm.toFixed(1)}km</button>`;
+            }).join("");
             infoProx.style.display = "flex";
             infoProx.innerHTML = `
-              <div class="prox-row"><span class="prox-label" style="color:#FBBF24;">最近高架</span><span class="prox-val">${elevTxt}</span></div>
-              <div class="prox-row"><span class="prox-label" style="color:#38BDF8;">最近地铁</span><span class="prox-val">${metroTxt}</span></div>
+              <div class="prox-row"><span class="prox-label" style="color:#FBBF24;">最近高架</span><span class="prox-val">${elevChips}</span></div>
+              <div class="prox-row"><span class="prox-label" style="color:#38BDF8;">最近地铁</span><span class="prox-val">${metroChips}</span></div>
               <div class="prox-row"><span class="prox-label" style="color:#818CF8;">最近高铁</span><span class="prox-val">${hsrTxt}</span></div>
-              <div class="prox-row"><span class="prox-label" style="color:#F87171;">最近三甲</span><span class="prox-val">${hospTxt}</span></div>
+              <div class="prox-row"><span class="prox-label" style="color:#F87171;">最近三甲</span><span class="prox-val">${hospChips}</span></div>
             `;
+            for (const chip of infoProx.querySelectorAll(".prox-chip")) {
+              const kind = chip.dataset.kind;
+              const id = chip.dataset.id;
+              chip.addEventListener("mouseenter", () => {
+                state.hovered = { kind, id };
+                state.pointerPos = null;
+                updateProxChipHighlight();
+                updateHoverTip();
+                render();
+              });
+              chip.addEventListener("mouseleave", () => {
+                if (isItemMatch(state.hovered, kind, id)) {
+                  state.hovered = null;
+                  updateProxChipHighlight();
+                  updateHoverTip();
+                  render();
+                }
+              });
+              chip.addEventListener("click", ev => {
+                ev.stopPropagation();
+                state.selected = { kind, id };
+                state.hovered = null;
+                state.pointerPos = null;
+                const target = findItem(state.selected);
+                if (target) focusItem(target);
+                updateHoverTip();
+                syncUI();
+              });
+            }
+            updateProxChipHighlight();
           } else {
             infoProx.style.display = "none";
           }
@@ -2839,7 +3053,10 @@
       if (state.dragging && activePointers.size === 1) {
         const dx = e.clientX - state.dragStartX;
         const dy = e.clientY - state.dragStartY;
-        if (Math.abs(dx) > 3 || Math.abs(dy) > 3) state.dragMoved = true;
+        if (Math.abs(dx) > 3 || Math.abs(dy) > 3) {
+          state.dragMoved = true;
+          hoverTip.style.display = "none";
+        }
         state.dragStartX = e.clientX;
         state.dragStartY = e.clientY;
         state.cx -= dx / state.scale;
@@ -2851,14 +3068,28 @@
       }
 
       if (e.pointerType === "mouse") {
+        state.pointerPos = { x: sx, y: sy };
         const hit = hitTestAny(sx, sy);
         const changed = (hit?.kind !== state.hovered?.kind) || (hit?.id !== state.hovered?.id);
         if (changed) {
+          const prevHovered = state.hovered;
           state.hovered = hit;
           canvas.style.cursor = hit ? "pointer" : "grab";
-          updateInfoCard();
+          // Avoid rebuilding infoProx DOM if we stay anchored on the same selected plate card
+          const stayOnPlateCard =
+            state.plateSpotlight &&
+            state.selected &&
+            state.selected.kind === "plate" &&
+            (!hit || hit.kind === "elevated" || hit.kind === "metro") &&
+            (!prevHovered || prevHovered.kind === "elevated" || prevHovered.kind === "metro");
+          if (stayOnPlateCard) {
+            updateProxChipHighlight();
+          } else {
+            updateInfoCard();
+          }
           render();
         }
+        updateHoverTip();
       }
     });
 
@@ -2902,9 +3133,15 @@
     canvas.addEventListener("pointercancel", handlePointerEnd);
 
     canvas.addEventListener("pointerleave", () => {
+      state.pointerPos = null;
+      hoverTip.style.display = "none";
       if (!state.dragging && state.hovered) {
         state.hovered = null;
-        updateInfoCard();
+        if (state.plateSpotlight && state.selected && state.selected.kind === "plate") {
+          updateProxChipHighlight();
+        } else {
+          updateInfoCard();
+        }
         render();
       }
     });

@@ -734,16 +734,16 @@
       </div>
       <div class="toolbar-right">
         <!-- Quick Layer Toggles -->
-        <button id="btnToggleElevated" class="pill-btn active" title="显示/隐藏高架路网">
+        <button id="btnToggleElevated" class="pill-btn muted" title="显示/隐藏高架路网">
           <span style="display:inline-block;width:12px;height:3px;border-radius:99px;background:#FFB020;box-shadow:0 0 6px #FFB020;"></span>高架
         </button>
-        <button id="btnToggleMetro" class="pill-btn active" title="显示/隐藏地铁线路">
+        <button id="btnToggleMetro" class="pill-btn muted" title="显示/隐藏地铁线路">
           <span style="display:inline-block;width:12px;height:0;border-top:2px dashed #38BDF8;"></span>地铁
         </button>
-        <button id="btnToggleHospitals" class="pill-btn active" title="显示/隐藏全上海三甲医院">
+        <button id="btnToggleHospitals" class="pill-btn muted" title="显示/隐藏全上海三甲医院">
           <span style="display:inline-flex;align-items:center;justify-content:center;width:12px;height:12px;border-radius:99px;background:#EF4444;color:#fff;font-size:10px;font-weight:800;line-height:1;">+</span>三甲
         </button>
-        <button id="btnTogglePrices" class="pill-btn active" title="显示/隐藏各板块 2025–2026 二手房公开参考均价">
+        <button id="btnTogglePrices" class="pill-btn muted" title="显示/隐藏各板块 2025–2026 二手房公开参考均价">
           <span style="display:inline-flex;align-items:center;justify-content:center;width:12px;height:12px;border-radius:3px;background:#F43F5E;color:#fff;font-size:9px;font-weight:800;line-height:1;">¥</span>房价
         </button>
         <!-- Elevated Highlight Style -->
@@ -784,11 +784,11 @@
 
         <!-- Visual Distinction Key (bottom-left above scale) -->
         <div id="keyLegend">
-          <div style="display:flex;align-items:center;gap:7px;">
+          <div id="keyElevRow" style="display:flex;align-items:center;gap:7px;">
             <span style="display:inline-block;width:20px;height:4px;border-radius:99px;background:#FFB020;box-shadow:0 0 7px #FFB020;"></span>
             <span>高架路网（发光实线）</span>
           </div>
-          <div style="display:flex;align-items:center;gap:7px;">
+          <div id="keyMetroRow" style="display:flex;align-items:center;gap:7px;">
             <span style="position:relative;display:inline-flex;align-items:center;width:20px;height:8px;">
               <span style="width:100%;border-top:2px dashed #38BDF8;"></span>
               <span style="position:absolute;left:7px;width:6px;height:6px;border-radius:999px;background:#ffffff;border:1.5px solid #38BDF8;"></span>
@@ -1194,10 +1194,10 @@
     const isTopLevel = (() => { try { return window.self === window.top; } catch (e) { return false; } })();
 
     const state = {
-      showElevated: true,
-      showMetro: true,
-      showHospitals: true,
-      showPrices: true,
+      showElevated: false,
+      showMetro: false,
+      showHospitals: false,
+      showPrices: false,
       highlightMode: "unified",
       darkMap: true,
       showDistricts: true,
@@ -1247,6 +1247,10 @@
     const btnPlates = document.getElementById("btnPlates");
     const btnLandmarks = document.getElementById("btnLandmarks");
     const keyDistRow = document.getElementById("keyDistRow");
+    const keyElevRow = document.getElementById("keyElevRow");
+    const keyMetroRow = document.getElementById("keyMetroRow");
+    const keyHospRow = document.getElementById("keyHospRow");
+    const keyPlateRow = document.getElementById("keyPlateRow");
     const btnExport = document.getElementById("btnExport");
     const btnShowAll = document.getElementById("btnShowAll");
     const tabAll = document.getElementById("tabAll");
@@ -3134,8 +3138,8 @@
         infoDot.style.background = defCol;
         infoDot.style.boxShadow = `0 0 8px ${defCol}`;
         infoTag.style.display = "none";
-        infoTitle.textContent = `上海高架(${MAP.elevated.length}) · 地铁(${MAP.metro.length}) · 三甲(${MAP.hospitals.length})`;
-        infoDesc.textContent = "点击高架、地铁或三甲医院快速聚焦，放大 ≥1.3× 渐显板块界线";
+        infoTitle.textContent = "上海行政区与板块全景图";
+        infoDesc.textContent = "上方可搜任意小区定位，或按需勾选高架、地铁、三甲与板块房价";
       }
       updateOverlaysTheme();
     }
@@ -3492,6 +3496,11 @@
       btnToggleMetro.className = `pill-btn ${state.showMetro ? "active" : "muted"}`;
       btnToggleHospitals.className = `pill-btn ${state.showHospitals ? "active" : "muted"}`;
       btnTogglePrices.className = `pill-btn ${state.showPrices ? "active" : "muted"}`;
+      const hasSpot = !!state.plateSpotlight;
+      if (keyElevRow) keyElevRow.style.display = (state.showElevated || hasSpot) ? "flex" : "none";
+      if (keyMetroRow) keyMetroRow.style.display = (state.showMetro || hasSpot) ? "flex" : "none";
+      if (keyHospRow) keyHospRow.style.display = (state.showHospitals || hasSpot) ? "flex" : "none";
+      if (keyPlateRow) keyPlateRow.style.display = state.showPlates ? "flex" : "none";
       if (keyPriceRow) keyPriceRow.style.display = state.showPrices ? "flex" : "none";
 
       btnModeColor.style.background = state.highlightMode === "color" ? "var(--primary)" : "transparent";

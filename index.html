@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>上海高架 · 地铁 · 三甲 · 板块房价地图</title>
-  <style>
+  <title>上海高架与地铁双网高亮地图</title>
+<style>
     *, *::before, *::after { box-sizing: border-box; }
     html, body {
       margin: 0;
@@ -129,6 +129,183 @@
       font-size: 12px;
       backdrop-filter: blur(8px);
       -webkit-backdrop-filter: blur(8px);
+      z-index: 25;
+    }
+    #infoCard.has-deals {
+      pointer-events: auto;
+      max-width: 420px;
+      max-height: calc(100% - 24px);
+      overflow-y: auto;
+    }
+    #infoCard.has-deals #infoCloseBtn {
+      display: inline-flex;
+    }
+    .deals-box {
+      pointer-events: auto;
+      margin-top: 7px;
+      padding-top: 7px;
+      border-top: 1px solid rgba(148,163,184,0.24);
+      font-size: 11.5px;
+      line-height: 1.35;
+    }
+    .deals-hdr {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      margin-bottom: 5px;
+    }
+    .deals-title {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-weight: 700;
+      font-size: 11.5px;
+    }
+    .deals-toggle-btn {
+      font-size: 11px;
+      padding: 1px 6px;
+      border-radius: 4px;
+      border: 1px solid rgba(148,163,184,0.32);
+      background: rgba(148,163,184,0.12);
+      color: inherit;
+      opacity: 0.85;
+    }
+    .deals-toggle-btn:hover { opacity: 1; }
+    .deals-phases {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      margin-bottom: 6px;
+    }
+    .deals-phase-btn {
+      padding: 2px 6px;
+      border-radius: 4px;
+      border: 1px solid rgba(148,163,184,0.30);
+      background: rgba(148,163,184,0.10);
+      font-size: 10.5px;
+      color: inherit;
+      transition: background 0.12s, border-color 0.12s;
+    }
+    .deals-phase-btn.active {
+      border-color: #10B981;
+      background: rgba(16,185,129,0.20);
+      font-weight: 600;
+    }
+    .deals-kpi {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 5px;
+      margin-bottom: 6px;
+    }
+    .deals-kpi-item {
+      padding: 5px 6px;
+      border-radius: 6px;
+      border: 1px solid rgba(148,163,184,0.20);
+      background: rgba(148,163,184,0.08);
+      text-align: center;
+    }
+    .deals-kpi-val {
+      font-size: 12.5px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      line-height: 1.2;
+    }
+    .deals-kpi-lbl {
+      font-size: 10px;
+      opacity: 0.72;
+      margin-top: 2px;
+    }
+    .deals-controls {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      margin-bottom: 5px;
+      flex-wrap: wrap;
+    }
+    .deals-filter-grp {
+      display: inline-flex;
+      gap: 3px;
+    }
+    .deals-mini-btn {
+      padding: 1.5px 6px;
+      border-radius: 4px;
+      border: 1px solid rgba(148,163,184,0.25);
+      background: transparent;
+      font-size: 10.5px;
+      color: inherit;
+      opacity: 0.78;
+    }
+    .deals-mini-btn.active {
+      border-color: #38BDF8;
+      background: rgba(56,189,248,0.18);
+      opacity: 1;
+      font-weight: 600;
+    }
+    .deals-scroll {
+      max-height: 190px;
+      overflow-y: auto;
+      border-radius: 6px;
+      border: 1px solid rgba(148,163,184,0.22);
+    }
+    .deals-scroll::-webkit-scrollbar { width: 4px; }
+    .deals-scroll::-webkit-scrollbar-thumb { background: rgba(148,163,184,0.35); border-radius: 99px; }
+    .deals-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 11px;
+      font-variant-numeric: tabular-nums;
+    }
+    .deals-table th {
+      position: sticky;
+      top: 0;
+      z-index: 2;
+      padding: 4px 5px;
+      text-align: left;
+      font-weight: 600;
+      font-size: 10px;
+      opacity: 0.92;
+      background: rgba(15,23,42,0.92);
+      color: #cbd5e1;
+      border-bottom: 1px solid rgba(148,163,184,0.25);
+      white-space: nowrap;
+    }
+    .deals-table.light-tbl th {
+      background: rgba(241,245,249,0.96);
+      color: #334155;
+    }
+    .deals-table td {
+      padding: 4px 5px;
+      border-bottom: 1px solid rgba(148,163,184,0.13);
+      vertical-align: middle;
+      white-space: nowrap;
+    }
+    .deals-table tr:last-child td { border-bottom: 0; }
+    .deals-table tbody tr:hover { background: rgba(56,189,248,0.10); }
+    .deals-sub {
+      display: block;
+      font-size: 9.5px;
+      opacity: 0.68;
+      line-height: 1.2;
+    }
+    .deals-foot {
+      margin-top: 5px;
+      font-size: 10px;
+      opacity: 0.68;
+      line-height: 1.35;
+    }
+    .poi-deal-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      padding: 0 5px;
+      border-radius: 4px;
+      font-size: 10px;
+      font-weight: 600;
+      background: rgba(16,185,129,0.16);
+      color: #10B981;
+      flex-shrink: 0;
     }
     .prox-grid {
       margin-top: 6px;
@@ -651,6 +828,17 @@
         max-width: none;
         padding: 8px 10px;
       }
+      #infoCard.has-deals {
+        max-width: none;
+        max-height: calc(100% - 54px);
+      }
+      .deals-kpi {
+        grid-template-columns: repeat(2, 1fr);
+        gap: 4px;
+      }
+      .deals-scroll {
+        max-height: 148px;
+      }
       #infoCloseBtn {
         display: inline-flex;
       }
@@ -783,6 +971,7 @@
             高架为发光实线 · 地铁为官色虚线与站点，点击任意板块高亮周边配套
           </div>
           <div id="infoProx" class="prox-grid" style="display:none;"></div>
+          <div id="infoDeals" class="deals-box" style="display:none;"></div>
         </div>
 
         <!-- Visual Distinction Key (bottom-left above scale) -->
@@ -1294,6 +1483,7 @@
     const infoTitle = document.getElementById("infoTitle");
     const infoDesc = document.getElementById("infoDesc");
     const infoProx = document.getElementById("infoProx");
+    const infoDeals = document.getElementById("infoDeals");
     const infoCloseBtn = document.getElementById("infoCloseBtn");
     const hoverTip = document.getElementById("hoverTip");
     const poiSearchWrap = document.getElementById("poiSearchWrap");
@@ -3134,10 +3324,16 @@
       const mob = isMobileScreen();
       if (mob && !item) {
         infoCard.style.display = "none";
+        infoCard.classList.remove("has-deals");
+        infoDeals.style.display = "none";
         updateOverlaysTheme();
         return;
       }
       infoCard.style.display = "block";
+      if (!item || item.kind !== "pin") {
+        infoCard.classList.remove("has-deals");
+        infoDeals.style.display = "none";
+      }
       if (item) {
         if (item.kind === "pin") {
           infoDot.style.background = "#22D3EE";
@@ -3218,6 +3414,9 @@
           } else {
             infoProx.style.display = "none";
           }
+          // Load & display last-1-year real second-hand housing deals for this community
+          infoCard.classList.add("has-deals");
+          showPinDeals(item);
         } else if (item.kind === "crossing") {
           infoProx.style.display = "none";
           const isBridge = item.ctype === "bridge";
@@ -4195,6 +4394,452 @@
       }
     });
 
+    // --- Real Second-Hand Housing Deals Engine (Lazy Sharded JSON: 2024.08.02–2025.08.02) ---
+    const DEALS_BASE_URL = (location.protocol === "http:" || location.protocol === "https:")
+      ? "./deals"
+      : "https://hhssqq999.github.io/shganghai_map/deals";
+    let dealsIndexPromise = null;
+    let dealsIndexData = null;
+    const dealsShardCache = new Map();
+    const dealsUiState = {
+      pinId: null,
+      pinName: "",
+      status: "idle", // idle | loading | ready | empty | error
+      collapsed: false,
+      selectedPhase: "__ALL__",
+      layoutFilter: "all",
+      sortBy: "date",
+      reqSeq: 0,
+      matches: [],
+      dealsMap: {},
+      errMsg: "",
+    };
+
+    function escHtml(s) {
+      return String(s == null ? "" : s)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function normDistName(d) {
+      return String(d || "").trim().replace(/(?:新区|区|市)$/g, "");
+    }
+
+    function normCommName(s) {
+      let t = String(s || "").toLowerCase().trim();
+      // Remove parenthesized gate/entrance hints like (东门)/(南门)/(停车场)
+      t = t.replace(/[（(][^）)]*(?:门|车库|停车|入口|出口|物业)[^）)]*[）)]/g, "");
+      // Remove trailing gate/POI suffixes after hyphen or directly attached
+      t = t.replace(/[-－—·・]?(?:东南|东北|西南|西北|东|西|南|北)?[一二三四五六七八九十\d]?号?门$/g, "");
+      t = t.replace(/(?:地下车库|停车场|物业管理处|物业服务中心|居委会|快递驿站|\d+号楼|\d+幢|\d+栋)$/g, "");
+      // Strip whitespace and punctuation
+      t = t.replace(/[\s()（）【】\[\]·・\-－—_、，,.。'"`]+/g, "");
+      return t;
+    }
+
+    function baseCommName(norm) {
+      let b = norm;
+      for (let i = 0; i < 3; i++) {
+        const next = b.replace(/(?:[一二三四五六七八九十\d]+期|东区|西区|南区|北区|中区|中央区|公寓|别墅|住宅区|小区|商住|商业)$/g, "");
+        if (next.length >= 2 && next !== b) b = next;
+        else break;
+      }
+      return b;
+    }
+
+    async function loadDealsIndex() {
+      if (dealsIndexData) return dealsIndexData;
+      if (!dealsIndexPromise) {
+        dealsIndexPromise = fetch(`${DEALS_BASE_URL}/index.json`)
+          .then(resp => {
+            if (!resp.ok) throw new Error("HTTP " + resp.status);
+            return resp.json();
+          })
+          .then(data => {
+            const items = (data.items || []).map(row => {
+              const norm = normCommName(row[0]);
+              return {
+                name: row[0],
+                sid: row[1],
+                count: row[2],
+                avgUnit: row[3],
+                dist: row[4] || "",
+                plate: row[5] || "",
+                norm,
+                base: baseCommName(norm),
+                nd: normDistName(row[4]),
+              };
+            });
+            dealsIndexData = {
+              range: data.range || "2024.08.02-2025.08.02",
+              totalDeals: data.totalDeals || 0,
+              totalComms: data.totalComms || items.length,
+              items,
+            };
+            return dealsIndexData;
+          })
+          .catch(err => {
+            dealsIndexPromise = null;
+            throw err;
+          });
+      }
+      return dealsIndexPromise;
+    }
+
+    async function loadDealsShard(sid) {
+      const key = String(sid).padStart(2, "0");
+      if (!dealsShardCache.has(key)) {
+        const p = fetch(`${DEALS_BASE_URL}/s${key}.json`)
+          .then(resp => {
+            if (!resp.ok) throw new Error("HTTP " + resp.status);
+            return resp.json();
+          })
+          .catch(err => {
+            dealsShardCache.delete(key);
+            throw err;
+          });
+        dealsShardCache.set(key, p);
+      }
+      return dealsShardCache.get(key);
+    }
+
+    function matchCommunitiesInIndex(queryName, distHint, idxData) {
+      if (!idxData || !idxData.items) return [];
+      const qNorm = normCommName(queryName);
+      if (!qNorm || qNorm.length < 2) return [];
+      const qBase = baseCommName(qNorm);
+      const qDist = normDistName(distHint);
+
+      const scored = [];
+      for (const it of idxData.items) {
+        if (!it.norm) continue;
+        let score = 0;
+        if (it.norm === qNorm) {
+          score = 1000;
+        } else if (qBase.length >= 2 && it.base === qBase) {
+          score = 820;
+        } else if (it.norm.startsWith(qNorm) || qNorm.startsWith(it.norm)) {
+          const minL = Math.min(it.norm.length, qNorm.length);
+          const maxL = Math.max(it.norm.length, qNorm.length);
+          if (minL >= 2 && minL / maxL >= 0.45) score = 620 + Math.round((minL / maxL) * 80);
+        } else if (qBase.length >= 3 && (it.norm.includes(qBase) || qBase.includes(it.base))) {
+          const a = it.base || it.norm;
+          const minL = Math.min(a.length, qBase.length);
+          const maxL = Math.max(a.length, qBase.length);
+          if (minL >= 3 && minL / maxL >= 0.48) score = 430 + Math.round((minL / maxL) * 70);
+        }
+        if (score <= 0) continue;
+        if (qDist && it.nd && it.nd === qDist) score += 130;
+        else if (qDist && it.nd && it.nd !== qDist) score -= 45;
+        score += Math.min(60, Math.round(Math.log2(it.count + 1) * 10));
+        scored.push({ it, score });
+      }
+      scored.sort((a, b) => b.score - a.score || b.it.count - a.it.count);
+      // If we have an exact/base high-confidence match, avoid unrelated low-tier noise
+      if (scored.length && scored[0].score >= 850) {
+        const topBase = scored[0].it.base;
+        const filtered = scored.filter(s => s.score >= 760 || (s.it.base === topBase && s.score >= 650));
+        return filtered.slice(0, 6).map(s => s.it);
+      }
+      return scored.slice(0, 5).map(s => s.it);
+    }
+
+    function getActiveDealsList() {
+      const { matches, dealsMap, selectedPhase, layoutFilter, sortBy } = dealsUiState;
+      let list = [];
+      if (selectedPhase === "__ALL__") {
+        for (const m of matches) {
+          const arr = dealsMap[m.name] || [];
+          for (const d of arr) list.push({ d, comm: m.name });
+        }
+      } else {
+        const arr = dealsMap[selectedPhase] || [];
+        for (const d of arr) list.push({ d, comm: selectedPhase });
+      }
+      const totalBeforeFilter = list.length;
+      if (layoutFilter !== "all") {
+        list = list.filter(({ d }) => {
+          const lay = d[1] || "";
+          const m = lay.match(/(\d+)\s*室/);
+          const rooms = m ? parseInt(m[1], 10) : 0;
+          if (layoutFilter === "1") return rooms === 1;
+          if (layoutFilter === "2") return rooms === 2;
+          if (layoutFilter === "3+") return rooms >= 3;
+          return true;
+        });
+      }
+      if (sortBy === "unit") {
+        list.sort((a, b) => (b.d[4] - a.d[4]) || b.d[0].localeCompare(a.d[0]));
+      } else if (sortBy === "total") {
+        list.sort((a, b) => (a.d[3] - b.d[3]) || b.d[0].localeCompare(a.d[0]));
+      } else {
+        list.sort((a, b) => b.d[0].localeCompare(a.d[0]));
+      }
+      return { list, totalBeforeFilter };
+    }
+
+    function renderPinDealsDOM() {
+      infoDeals.style.display = "block";
+      const st = dealsUiState;
+      const rangeStr = (dealsIndexData && dealsIndexData.range) ? dealsIndexData.range : "2024.08–2025.08";
+
+      if (st.status === "loading") {
+        infoDeals.innerHTML = `
+          <div class="deals-hdr">
+            <span class="deals-title" style="color:#10B981;">📊 近一年真实成交记录</span>
+            <span style="font-size:10.5px;opacity:0.7;">检索中…</span>
+          </div>
+          <div style="padding:8px 0;opacity:0.75;font-size:11px;">正在按小区名匹配 2024.08–2025.08 成交明细…</div>
+        `;
+        return;
+      }
+
+      if (st.status === "error") {
+        infoDeals.innerHTML = `
+          <div class="deals-hdr">
+            <span class="deals-title" style="color:#F59E0B;">📊 近一年真实成交记录</span>
+          </div>
+          <div style="padding:4px 0;opacity:0.8;font-size:11px;">成交分片暂未加载成功（${escHtml(st.errMsg || "网络异常")}），请稍后重试。</div>
+        `;
+        return;
+      }
+
+      if (st.status === "empty" || !st.matches.length) {
+        infoDeals.innerHTML = `
+          <div class="deals-hdr">
+            <span class="deals-title" style="color:#94A3B8;">📊 近一年真实成交记录</span>
+            <span style="font-size:10px;opacity:0.65;">${escHtml(rangeStr)}</span>
+          </div>
+          <div style="padding:4px 0;opacity:0.78;font-size:11px;">近一年成交库中暂未匹配到「${escHtml(st.pinName)}」的公开网签/中介成交记录（可能是新盘、商住或近一年无成交）。</div>
+        `;
+        return;
+      }
+
+      const { list, totalBeforeFilter } = getActiveDealsList();
+      const totalCountAll = st.matches.reduce((s, m) => s + ((st.dealsMap[m.name] || []).length), 0);
+
+      // Compute KPI stats on current selection (filtered or unfiltered)
+      const statSrc = list.length ? list : [];
+      const n = statSrc.length;
+      let sumUnit = 0, sumDeal = 0, sumDisc = 0, cntDisc = 0, sumCycle = 0, cntCycle = 0;
+      for (const { d } of statSrc) {
+        sumDeal += d[3];
+        sumUnit += d[4];
+        if (d[7] > 0 && d[3] > 0) {
+          sumDisc += ((d[3] - d[7]) / d[7]) * 100;
+          cntDisc++;
+        }
+        if (d[8] >= 0 && d[8] < 2000) {
+          sumCycle += d[8];
+          cntCycle++;
+        }
+      }
+      const avgUnitWan = n ? (sumUnit / n) / 10000 : 0;
+      const avgTotalWan = n ? (sumDeal / n) : 0;
+      const avgDisc = cntDisc ? (sumDisc / cntDisc) : null;
+      const avgCycle = cntCycle ? Math.round(sumCycle / cntCycle) : null;
+      const priceCol = avgUnitWan > 0 ? getPriceColor(avgUnitWan) : "#10B981";
+
+      const singleMatch = st.matches.length === 1;
+      const matchedPlate = st.matches[0] && st.matches[0].plate ? ` · ${st.matches[0].plate}` : "";
+      const phaseSubtitle = singleMatch
+        ? `${escHtml(st.matches[0].name)}${escHtml(matchedPlate)}`
+        : `匹配 ${st.matches.length} 个关联期数/小区（共 ${totalCountAll} 套）`;
+
+      const phaseChipsHtml = !singleMatch ? `
+        <div class="deals-phases">
+          <button type="button" class="deals-phase-btn ${st.selectedPhase === "__ALL__" ? "active" : ""}" data-phase="__ALL__">全部汇总 (${totalCountAll})</button>
+          ${st.matches.map(m => {
+            const cnt = (st.dealsMap[m.name] || []).length;
+            return `<button type="button" class="deals-phase-btn ${st.selectedPhase === m.name ? "active" : ""}" data-phase="${escHtml(m.name)}">${escHtml(m.name)} (${cnt})</button>`;
+          }).join("")}
+        </div>
+      ` : "";
+
+      const rowsHtml = list.slice(0, 120).map(({ d, comm }) => {
+        const dt = d[0];
+        const lay = d[1] || "-";
+        const area = d[2] ? `${d[2]}㎡` : "";
+        const dealWan = d[3];
+        const unitWan = (d[4] / 10000).toFixed(2);
+        const flrDir = [d[5], d[6]].filter(Boolean).join(" ");
+        const listSub = d[7] > 0 ? `挂${d[7]}万` : "";
+        const cycSub = d[8] >= 0 ? `${d[8]}天` : "";
+        const showCommSub = !singleMatch && st.selectedPhase === "__ALL__";
+        const uCol = getPriceColor(d[4] / 10000);
+        return `
+          <tr>
+            <td>${escHtml(dt)}${showCommSub ? `<span class="deals-sub">${escHtml(comm.slice(0, 9))}</span>` : ""}</td>
+            <td>${escHtml(lay)}<span class="deals-sub">${escHtml(area)}</span></td>
+            <td style="font-weight:700;">${dealWan}万${listSub ? `<span class="deals-sub">${escHtml(listSub)}</span>` : ""}</td>
+            <td style="font-weight:700;color:${uCol};">${unitWan}万<span class="deals-sub">${d[4]}元/㎡</span></td>
+            <td>${escHtml(flrDir || "-")}${cycSub ? `<span class="deals-sub">周期${escHtml(cycSub)}</span>` : ""}</td>
+          </tr>
+        `;
+      }).join("");
+
+      const discTxt = avgDisc !== null ? `${avgDisc > 0 ? "+" : ""}${avgDisc.toFixed(1)}%` : "—";
+      const cycTxt = avgCycle !== null ? `${avgCycle}天` : "—";
+
+      infoDeals.innerHTML = `
+        <div class="deals-hdr">
+          <span class="deals-title" style="color:#10B981;">
+            <span>📊 近一年真实成交</span>
+            <span style="font-size:10px;font-weight:500;opacity:0.78;">(${totalCountAll}套)</span>
+          </span>
+          <button type="button" class="deals-toggle-btn" id="btnToggleDealsBody">${st.collapsed ? "展开明细" : "收起"}</button>
+        </div>
+        <div style="font-size:10.5px;opacity:0.76;margin-bottom:${st.collapsed ? "0" : "5px"};">${phaseSubtitle}</div>
+        ${st.collapsed ? "" : `
+          ${phaseChipsHtml}
+          <div class="deals-kpi">
+            <div class="deals-kpi-item">
+              <div class="deals-kpi-val" style="color:#38BDF8;">${n} 套</div>
+              <div class="deals-kpi-lbl">${st.layoutFilter === "all" ? "近1年成交" : "筛选成交"}</div>
+            </div>
+            <div class="deals-kpi-item">
+              <div class="deals-kpi-val" style="color:${priceCol};">${avgUnitWan ? avgUnitWan.toFixed(2) + "万" : "—"}</div>
+              <div class="deals-kpi-lbl">成交均价/㎡</div>
+            </div>
+            <div class="deals-kpi-item">
+              <div class="deals-kpi-val">${avgTotalWan ? Math.round(avgTotalWan) + "万" : "—"}</div>
+              <div class="deals-kpi-lbl">套均总价</div>
+            </div>
+            <div class="deals-kpi-item">
+              <div class="deals-kpi-val" style="font-size:11.5px;">${discTxt}</div>
+              <div class="deals-kpi-lbl">议价·${cycTxt}</div>
+            </div>
+          </div>
+          <div class="deals-controls">
+            <div class="deals-filter-grp">
+              <button type="button" class="deals-mini-btn ${st.layoutFilter === "all" ? "active" : ""}" data-lay="all">全部(${totalBeforeFilter})</button>
+              <button type="button" class="deals-mini-btn ${st.layoutFilter === "1" ? "active" : ""}" data-lay="1">1室</button>
+              <button type="button" class="deals-mini-btn ${st.layoutFilter === "2" ? "active" : ""}" data-lay="2">2室</button>
+              <button type="button" class="deals-mini-btn ${st.layoutFilter === "3+" ? "active" : ""}" data-lay="3+">3室+</button>
+            </div>
+            <div class="deals-filter-grp">
+              <button type="button" class="deals-mini-btn ${st.sortBy === "date" ? "active" : ""}" data-sort="date">最新</button>
+              <button type="button" class="deals-mini-btn ${st.sortBy === "unit" ? "active" : ""}" data-sort="unit">单价↓</button>
+              <button type="button" class="deals-mini-btn ${st.sortBy === "total" ? "active" : ""}" data-sort="total">总价↑</button>
+            </div>
+          </div>
+          <div class="deals-scroll">
+            ${n ? `
+              <table class="deals-table ${state.darkMap ? "" : "light-tbl"}">
+                <thead>
+                  <tr><th>日期</th><th>户型/面积</th><th>总价</th><th>单价</th><th>楼层/周期</th></tr>
+                </thead>
+                <tbody>${rowsHtml}</tbody>
+              </table>
+            ` : `<div style="padding:10px;text-align:center;opacity:0.7;font-size:11px;">该户型筛选下暂无成交记录</div>`}
+          </div>
+          <div class="deals-foot">数据口径：上海二手房历史成交库（${escHtml(rangeStr)}，共 ${(dealsIndexData ? dealsIndexData.totalDeals : 56079).toLocaleString()} 套 / ${(dealsIndexData ? dealsIndexData.totalComms : 9416).toLocaleString()} 小区）${list.length > 120 ? " · 仅展示前120条" : ""}</div>
+        `}
+      `;
+
+      const togBtn = infoDeals.querySelector("#btnToggleDealsBody");
+      if (togBtn) {
+        togBtn.addEventListener("click", ev => {
+          ev.stopPropagation();
+          dealsUiState.collapsed = !dealsUiState.collapsed;
+          renderPinDealsDOM();
+        });
+      }
+      for (const b of infoDeals.querySelectorAll("[data-phase]")) {
+        b.addEventListener("click", ev => {
+          ev.stopPropagation();
+          dealsUiState.selectedPhase = b.dataset.phase;
+          dealsUiState.layoutFilter = "all";
+          renderPinDealsDOM();
+        });
+      }
+      for (const b of infoDeals.querySelectorAll("[data-lay]")) {
+        b.addEventListener("click", ev => {
+          ev.stopPropagation();
+          dealsUiState.layoutFilter = b.dataset.lay;
+          renderPinDealsDOM();
+        });
+      }
+      for (const b of infoDeals.querySelectorAll("[data-sort]")) {
+        b.addEventListener("click", ev => {
+          ev.stopPropagation();
+          dealsUiState.sortBy = b.dataset.sort;
+          renderPinDealsDOM();
+        });
+      }
+    }
+
+    async function showPinDeals(pin) {
+      if (!pin) return;
+      if (dealsUiState.pinId === pin.id && (dealsUiState.status === "ready" || dealsUiState.status === "empty")) {
+        renderPinDealsDOM();
+        return;
+      }
+      if (dealsUiState.pinId === pin.id && dealsUiState.status === "loading") {
+        infoDeals.style.display = "block";
+        return;
+      }
+      const seq = ++dealsUiState.reqSeq;
+      dealsUiState.pinId = pin.id;
+      dealsUiState.pinName = pin.name;
+      dealsUiState.status = "loading";
+      dealsUiState.collapsed = false;
+      dealsUiState.selectedPhase = "__ALL__";
+      dealsUiState.layoutFilter = "all";
+      dealsUiState.sortBy = "date";
+      dealsUiState.matches = [];
+      dealsUiState.dealsMap = {};
+      dealsUiState.errMsg = "";
+      renderPinDealsDOM();
+
+      try {
+        const idx = await loadDealsIndex();
+        if (dealsUiState.reqSeq !== seq) return;
+        const matches = matchCommunitiesInIndex(pin.name, pin.dist, idx);
+        if (!matches.length) {
+          dealsUiState.status = "empty";
+          renderPinDealsDOM();
+          return;
+        }
+        const uniqueSids = [...new Set(matches.map(m => m.sid))];
+        const shardObjs = await Promise.all(uniqueSids.map(sid => loadDealsShard(sid)));
+        if (dealsUiState.reqSeq !== seq) return;
+
+        const sidToObj = new Map();
+        uniqueSids.forEach((sid, i) => sidToObj.set(sid, shardObjs[i] || {}));
+        const dealsMap = {};
+        const validMatches = [];
+        for (const m of matches) {
+          const arr = (sidToObj.get(m.sid) || {})[m.name];
+          if (Array.isArray(arr) && arr.length) {
+            dealsMap[m.name] = arr;
+            validMatches.push(m);
+          }
+        }
+        dealsUiState.matches = validMatches;
+        dealsUiState.dealsMap = dealsMap;
+        const exactFirst = validMatches.length && validMatches[0].norm === normCommName(pin.name);
+        dealsUiState.selectedPhase = (validMatches.length === 1 || exactFirst) ? validMatches[0].name : "__ALL__";
+        dealsUiState.status = validMatches.length ? "ready" : "empty";
+        renderPinDealsDOM();
+      } catch (err) {
+        if (dealsUiState.reqSeq !== seq) return;
+        dealsUiState.status = "error";
+        dealsUiState.errMsg = err && err.message ? err.message : "加载失败";
+        renderPinDealsDOM();
+      }
+    }
+
+    // Prevent scrolling/clicking inside infoCard (deals table) from zooming or panning the map canvas
+    infoCard.addEventListener("wheel", e => {
+      if (infoCard.classList.contains("has-deals")) e.stopPropagation();
+    }, { passive: true });
+    infoCard.addEventListener("pointerdown", e => {
+      if (infoCard.classList.contains("has-deals")) e.stopPropagation();
+    });
+
     // --- Community / POI Geocoding Search & Multi-Pin Manager ---
     const DEFAULT_POI_PROXY = "https://shanghai-map-poi-proxy.309290933.workers.dev";
 
@@ -4331,21 +4976,39 @@
       hdr.innerHTML = `<span>搜索结果 (${candidates.length})</span><span style="opacity:0.75;">来源：${engineLabel}</span>`;
       poiDropdown.appendChild(hdr);
 
+      const badgeSlots = [];
       for (const c of candidates) {
         const btn = document.createElement("button");
         btn.type = "button";
         btn.className = "poi-item";
         btn.innerHTML = `
           <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;font-weight:600;font-size:12px;">
-            <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${c.name}</span>
-            ${c.dist ? `<span style="font-size:10.5px;color:var(--primary);flex-shrink:0;">${c.dist}</span>` : ""}
+            <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escHtml(c.name)}</span>
+            <span style="display:inline-flex;align-items:center;gap:4px;flex-shrink:0;">
+              <span class="poi-deal-slot"></span>
+              ${c.dist ? `<span style="font-size:10.5px;color:var(--primary);">${escHtml(c.dist)}</span>` : ""}
+            </span>
           </div>
-          <div class="poi-meta">${c.addr || `${c.lat.toFixed(4)}, ${c.lon.toFixed(4)}`}</div>
+          <div class="poi-meta">${escHtml(c.addr || `${c.lat.toFixed(4)}, ${c.lon.toFixed(4)}`)}</div>
         `;
         btn.addEventListener("click", () => addOrFocusPin(c));
         poiDropdown.appendChild(btn);
+        badgeSlots.push({ c, slot: btn.querySelector(".poi-deal-slot") });
       }
       poiDropdown.style.display = "block";
+
+      // Non-blocking: enrich dropdown items with last-1-year real deal count & avg price badges
+      loadDealsIndex().then(idx => {
+        for (const { c, slot } of badgeSlots) {
+          if (!slot || !slot.isConnected) continue;
+          const ms = matchCommunitiesInIndex(c.name, c.dist, idx);
+          if (!ms.length) continue;
+          const top = ms[0];
+          const sumCnt = ms.reduce((s, m) => s + m.count, 0);
+          const avgW = (top.avgUnit / 10000).toFixed(1);
+          slot.innerHTML = `<span class="poi-deal-badge" title="近一年成交记录已匹配">${sumCnt}套·${avgW}万</span>`;
+        }
+      }).catch(() => {});
     }
 
     async function searchViaOsm(q) {
@@ -4397,6 +5060,8 @@
 
       showDropdownMessage("正在搜索定位中…");
       poiSearchBtn.disabled = true;
+      // Pre-warm community deals index in parallel with POI search
+      loadDealsIndex().catch(() => {});
 
       try {
         if (state.amapKey) {

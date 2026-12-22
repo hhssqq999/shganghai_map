@@ -715,20 +715,20 @@
           <input id="poiInput" type="text" placeholder="搜上海小区/楼盘（如中远两湾城）" autocomplete="off" />
           <button id="poiSearchBtn" type="button">定位</button>
         </div>
-        <button id="poiKeyBtn" type="button" title="搜索引擎设置：默认免费 OSM，可填个人高德 Key 提高小区覆盖率">⚙</button>
+        <button id="poiKeyBtn" type="button" title="搜索引擎状态：已接入 Cloudflare 高德云代理，所有访客开箱可用">⚙</button>
         <div id="poiDropdown" class="poi-dropdown route-scroll"></div>
         <div id="poiKeyPanel" class="poi-key-panel">
           <div style="display:flex;align-items:center;justify-content:space-between;font-weight:600;">
             <span>小区搜索引擎设置</span>
-            <span id="poiEngineBadge" style="font-size:11px;padding:1px 6px;border-radius:4px;background:rgba(56,189,248,0.16);color:#38bdf8;">OSM 免费</span>
+            <span id="poiEngineBadge" style="font-size:11px;padding:1px 6px;border-radius:4px;background:rgba(16,185,129,0.18);color:#10b981;">云端高德代理</span>
           </div>
           <div style="margin-top:5px;font-size:11px;color:var(--muted-foreground);line-height:1.45;">
-            默认使用 OpenStreetMap 免费接口（免 Key）。如需搜冷门/新建小区，可填入你在高德开放平台免费申请的 <b>Web 服务 Key</b>（仅存本机浏览器，不上传）：
+            当前已默认启用 <b>Cloudflare 高德云代理</b>（开箱即用、免费搜全上海小区；异常时自动回退 OSM）。如需使用自己的高德 Web 服务 Key，可在下方覆盖（仅存本地浏览器）：
           </div>
-          <input id="poiKeyInput" type="password" class="poi-key-input" placeholder="粘贴高德 Web 服务 Key（选填）" />
+          <input id="poiKeyInput" type="password" class="poi-key-input" placeholder="选填：覆盖为个人高德 Web 服务 Key" />
           <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-top:8px;">
-            <button id="poiKeyClear" type="button" class="pill-btn muted" style="font-size:11px;padding:3px 7px;">清除切回 OSM</button>
-            <button id="poiKeySave" type="button" class="primary-btn" style="font-size:11px;padding:3px 9px;">保存并启用高德</button>
+            <button id="poiKeyClear" type="button" class="pill-btn muted" style="font-size:11px;padding:3px 7px;">恢复默认代理</button>
+            <button id="poiKeySave" type="button" class="primary-btn" style="font-size:11px;padding:3px 9px;">保存个人 Key</button>
           </div>
         </div>
       </div>
@@ -3875,12 +3875,14 @@
     });
 
     // --- Community / POI Geocoding Search & Multi-Pin Manager ---
+    const DEFAULT_POI_PROXY = "https://shanghai-map-poi-proxy.309290933.workers.dev";
+
     function updateEngineUI() {
-      const hasKey = !!state.amapKey;
-      poiKeyBtn.classList.toggle("has-key", hasKey);
-      poiEngineBadge.textContent = hasKey ? "高德高精度" : "OSM 免费";
-      poiEngineBadge.style.background = hasKey ? "rgba(16,185,129,0.18)" : "rgba(56,189,248,0.16)";
-      poiEngineBadge.style.color = hasKey ? "#10b981" : "#38bdf8";
+      const hasCustomKey = !!state.amapKey;
+      poiKeyBtn.classList.add("has-key");
+      poiEngineBadge.textContent = hasCustomKey ? "个人高德 Key" : "云端高德代理";
+      poiEngineBadge.style.background = "rgba(16,185,129,0.18)";
+      poiEngineBadge.style.color = "#10b981";
       poiKeyInput.value = state.amapKey;
     }
 
@@ -3999,10 +4001,7 @@
 
     function renderSearchResults(candidates, engineLabel) {
       if (!candidates.length) {
-        const hint = state.amapKey
-          ? "高德未搜到该上海小区，请尝试更完整的名称或路名。"
-          : "免费 OSM 未收录该小区，点右侧 ⚙ 填入免费高德 Key 可覆盖 99% 小区（也可直接粘贴经纬度）。";
-        showDropdownMessage(hint);
+        showDropdownMessage("未搜到该上海小区，请尝试更完整的名称或路名（也可直接粘贴经纬度）。");
         return;
       }
       poiDropdown.innerHTML = "";
@@ -4028,6 +4027,35 @@
       poiDropdown.style.display = "block";
     }
 
+    async function searchViaOsm(q) {
+      const url = `https://nominatim.openstreetmap.org/search?format=json&addressdetails=1&limit=8&countrycodes=cn&viewbox=121.14,31.44,121.86,30.98&bounded=1&accept-language=zh-CN&q=${encodeURIComponent(q)}`;
+      const resp = await fetch(url, { headers: { Accept: "application/json" } });
+      if (!resp.ok) throw new Error("HTTP " + resp.status);
+      const arr = await resp.json();
+      const seen = new Set();
+      const cands = [];
+      for (const item of arr) {
+        const lat = parseFloat(item.lat), lon = parseFloat(item.lon);
+        if (isNaN(lat) || isNaN(lon)) continue;
+        const rawName = (item.name || (item.display_name || "").split(",")[0] || q).trim();
+        const key = rawName + "_" + lat.toFixed(3) + "_" + lon.toFixed(3);
+        if (seen.has(key)) continue;
+        seen.add(key);
+        const a = item.address || {};
+        const dist = a.city_district || a.county || a.suburb || "";
+        const road = a.road || a.neighbourhood || a.quarter || "";
+        cands.push({
+          name: rawName,
+          addr: [dist, road].filter(Boolean).join(" · ") || (item.display_name || "").split(",").slice(0, 3).join(" · "),
+          dist,
+          lat,
+          lon,
+          src: "OSM",
+        });
+      }
+      return cands;
+    }
+
     async function runCommunitySearch() {
       const q = poiInput.value.trim();
       poiKeyPanel.style.display = "none";
@@ -4051,11 +4079,12 @@
 
       try {
         if (state.amapKey) {
+          // User explicitly saved their own personal AMap Key
           const url = `https://restapi.amap.com/v3/place/text?key=${encodeURIComponent(state.amapKey)}&keywords=${encodeURIComponent(q)}&city=%E4%B8%8A%E6%B5%B7&citylimit=true&offset=8&page=1&extensions=base`;
           const resp = await fetch(url);
           const data = await resp.json();
           if (data.status !== "1") {
-            showDropdownMessage(`高德接口报错：${data.info || "请检查 Web 服务 Key 是否有效"}`);
+            showDropdownMessage(`个人高德 Key 报错：${data.info || "请检查 Key 是否有效"}`);
             return;
           }
           const cands = (data.pois || []).map(p => {
@@ -4074,37 +4103,38 @@
               src: "高德",
             };
           }).filter(Boolean);
-          renderSearchResults(cands, "高德 POI");
-        } else {
-          const url = `https://nominatim.openstreetmap.org/search?format=json&addressdetails=1&limit=8&countrycodes=cn&viewbox=121.14,31.44,121.86,30.98&bounded=1&accept-language=zh-CN&q=${encodeURIComponent(q)}`;
-          const resp = await fetch(url, { headers: { Accept: "application/json" } });
-          if (!resp.ok) throw new Error("HTTP " + resp.status);
-          const arr = await resp.json();
-          const seen = new Set();
-          const cands = [];
-          for (const item of arr) {
-            const lat = parseFloat(item.lat), lon = parseFloat(item.lon);
-            if (isNaN(lat) || isNaN(lon)) continue;
-            const rawName = (item.name || (item.display_name || "").split(",")[0] || q).trim();
-            const key = rawName + "_" + lat.toFixed(3) + "_" + lon.toFixed(3);
-            if (seen.has(key)) continue;
-            seen.add(key);
-            const a = item.address || {};
-            const dist = a.city_district || a.county || a.suburb || "";
-            const road = a.road || a.neighbourhood || a.quarter || "";
-            cands.push({
-              name: rawName,
-              addr: [dist, road].filter(Boolean).join(" · ") || (item.display_name || "").split(",").slice(0, 3).join(" · "),
-              dist,
-              lat,
-              lon,
-              src: "OSM",
-            });
-          }
-          renderSearchResults(cands, "OSM Nominatim");
+          renderSearchResults(cands, "个人高德 Key");
+          return;
         }
+
+        // Default for all visitors: Cloudflare Workers AMap Proxy (encrypted secret + edge cached)
+        try {
+          const proxyUrl = `${DEFAULT_POI_PROXY}/?q=${encodeURIComponent(q)}`;
+          const resp = await fetch(proxyUrl);
+          if (resp.ok) {
+            const data = await resp.json();
+            if (data.ok && Array.isArray(data.pois)) {
+              const cands = data.pois.map(p => ({
+                name: p.name,
+                addr: p.addr || "",
+                dist: p.dist || "",
+                lat: p.lat,
+                lon: p.lon,
+                src: "高德",
+              }));
+              renderSearchResults(cands, "高德 POI");
+              return;
+            }
+          }
+        } catch (proxyErr) {
+          // Seamless fallback to OSM Nominatim below
+        }
+
+        // Fallback: free OSM Nominatim
+        const osmCands = await searchViaOsm(q);
+        renderSearchResults(osmCands, "OSM 备用");
       } catch (err) {
-        showDropdownMessage(`网络请求失败（${err.message || "可能受网络限制"}）。可点右侧 ⚙ 配置高德免费 Key 直连国内接口。`);
+        showDropdownMessage(`搜索请求失败（${err.message || "网络异常"}），请稍后再试。`);
       } finally {
         poiSearchBtn.disabled = false;
       }

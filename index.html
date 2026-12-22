@@ -333,6 +333,32 @@
       outline: none;
     }
     .hosp-search:focus { border-color: var(--primary); }
+    .dist-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 4px;
+      padding: 2px 0 4px;
+    }
+    .dist-chip {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      padding: 4px 4px;
+      border-radius: 5px;
+      border: 1px solid var(--card-border);
+      background: var(--card);
+      color: var(--foreground);
+      font-size: 11.5px;
+      white-space: nowrap;
+      transition: border-color 0.14s, background 0.14s, opacity 0.14s;
+    }
+    .dist-chip:hover { border-color: var(--dist-col, var(--primary)); }
+    .dist-chip.selected {
+      border-color: var(--dist-col, var(--primary));
+      background: rgba(56, 189, 248, 0.16);
+      font-weight: 600;
+    }
     #routeList {
       flex: 1 1 0%;
       min-height: 0;
@@ -566,6 +592,9 @@
           <button id="btnModeUnified" class="seg-btn">高架金橙</button>
         </div>
         <button id="btnMapTheme" class="pill-btn" title="切换深色/浅色地图底图">深色底图</button>
+        <button id="btnDistricts" class="pill-btn active" title="显示/隐藏徐汇、杨浦等 14 个行政区边界与分区着色">
+          <span style="display:inline-block;width:11px;height:11px;border-radius:3px;border:1.5px solid #60A5FA;background:rgba(96,165,250,0.25);"></span>区界
+        </button>
         <button id="btnS20" class="pill-btn muted">外环S20</button>
         <button id="btnPlates" class="pill-btn active" title="放大至 1.3× 以上渐显各区下属核心板块，2.15× 以上展开全部街道/镇">板块(放大显)</button>
         <button id="btnLandmarks" class="pill-btn active">地标</button>
@@ -609,6 +638,10 @@
           <div id="keyHospRow" style="display:flex;align-items:center;gap:7px;">
             <span style="display:inline-flex;align-items:center;justify-content:center;width:14px;height:14px;border-radius:999px;background:#EF4444;color:#fff;font-size:10px;font-weight:800;line-height:1;margin:0 3px;">+</span>
             <span>三甲医院（红综合 / 粉专科 / 绿中医）</span>
+          </div>
+          <div id="keyDistRow" style="display:flex;align-items:center;gap:7px;">
+            <span style="display:inline-block;width:20px;height:0;border-top:2px solid rgba(147,197,253,0.9);"></span>
+            <span>行政区界（徐汇/杨浦等 14 区）</span>
           </div>
           <div id="keyPlateRow" style="display:flex;align-items:center;gap:7px;opacity:0.78;">
             <span style="display:inline-block;width:20px;height:0;border-top:1.5px dashed rgba(125,190,248,0.85);"></span>
@@ -711,10 +744,62 @@
       return pts;
     }
 
+    const DIST_META = {
+      "黄浦区": { order: 1, short: "黄浦", color: "#F43F5E", lx: 758, ly: 568, avg: "10.5万", desc: "上海绝对市中心，含外滩、新天地、南京东路、打浦桥与南外滩。" },
+      "徐汇区": { order: 2, short: "徐汇", color: "#F59E0B", lx: 648, ly: 706, avg: "8.6万", desc: "衡复风貌、徐家汇、徐汇滨江与漕河泾科创高地，名校与三甲云集。" },
+      "长宁区": { order: 3, short: "长宁", color: "#10B981", lx: 548, ly: 590, avg: "7.3万", desc: "西接虹桥枢纽，涵盖古北国际社区、中山公园、天山与新华路。" },
+      "静安区": { order: 4, short: "静安", color: "#A855F7", lx: 682, ly: 432, avg: "8.2万", desc: "南京西路、静安寺、苏河湾与大宁中环标杆南北纵贯。" },
+      "普陀区": { order: 5, short: "普陀", color: "#06B6D4", lx: 558, ly: 472, avg: "6.0万", desc: "苏州河十八湾贯穿，含长寿路、长风、真如副中心、万里与桃浦。" },
+      "虹口区": { order: 6, short: "虹口", color: "#EC4899", lx: 768, ly: 416, avg: "6.3万", desc: "北外滩滨江引擎带动，涵盖四川北路、瑞虹嘉兴、曲阳与凉城。" },
+      "杨浦区": { order: 7, short: "杨浦", color: "#38BDF8", lx: 868, ly: 392, avg: "5.9万", desc: "高校与科创集聚，涵盖东外滩滨江、五角场副中心与新江湾城。" },
+      "浦东新区": { order: 8, short: "浦东", color: "#3B82F6", lx: 1120, ly: 585, avg: "5.8万", desc: "陆家嘴金融城、前滩、张江科学城、联洋碧云、金桥与浦东机场。" },
+      "闵行区": { order: 9, short: "闵行", color: "#84CC16", lx: 562, ly: 912, avg: "5.2万", desc: "紧邻主城西南翼，涵盖古美、莘庄、七宝、虹桥商务区、浦江与紫竹。" },
+      "宝山区": { order: 10, short: "宝山", color: "#14B8A6", lx: 664, ly: 175, avg: "4.3万", desc: "上海北门户，涵盖大场南大、高境、淞南、顾村与吴淞创新城。" },
+      "嘉定区": { order: 11, short: "嘉定", color: "#F97316", lx: 256, ly: 220, avg: "3.9万", desc: "西北科创与汽车城，涵盖南翔、江桥、真新、马陆与嘉定新城。" },
+      "松江区": { order: 12, short: "松江", color: "#6366F1", lx: 215, ly: 1018, avg: "3.8万", desc: "G60 科创走廊策源地，涵盖九亭、泗泾、方松新城与大学城。" },
+      "青浦区": { order: 13, short: "青浦", color: "#22D3EE", lx: 130, ly: 668, avg: "4.0万", desc: "西虹桥门户与长三角示范区，涵盖徐泾、大虹桥、赵巷与青浦新城。" },
+      "奉贤区": { order: 14, short: "奉贤", color: "#EAB308", lx: 830, ly: 1142, avg: "2.5万", desc: "黄浦江以南新城片区，涵盖西渡、金汇与奉贤新城。" },
+    };
+
+    function computeViewportRingsBbox(rings, w, h) {
+      let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+      for (const arr of rings) {
+        let rMinX = Infinity, rMinY = Infinity, rMaxX = -Infinity, rMaxY = -Infinity;
+        for (let i = 0; i < arr.length; i += 2) {
+          const x = arr[i], y = arr[i + 1];
+          if (x < rMinX) rMinX = x; if (x > rMaxX) rMaxX = x;
+          if (y < rMinY) rMinY = y; if (y > rMaxY) rMaxY = y;
+        }
+        // Skip distant exclave farm rings located outside Shanghai
+        if (rMaxX < -100 || rMinX > w + 100 || rMaxY < -100 || rMinY > h + 100) continue;
+        if (rMinX < minX) minX = rMinX; if (rMaxX > maxX) maxX = rMaxX;
+        if (rMinY < minY) minY = rMinY; if (rMaxY > maxY) maxY = rMaxY;
+      }
+      if (!isFinite(minX)) return [0, 0, w, h];
+      return [Math.max(0, minX), Math.max(0, minY), Math.min(w, maxX), Math.min(h, maxY)];
+    }
+
     const MAP = {
       w: RAW_DATA.w,
       h: RAW_DATA.h,
-      districts: RAW_DATA.districts.map(d => ({ name: d.n, rings: d.r.map(s => decodeLine(s, 1)) })),
+      districts: RAW_DATA.districts.map((d, idx) => {
+        const rings = d.r.map(s => decodeLine(s, 1));
+        const meta = DIST_META[d.n] || { order: 99, short: d.n.replace(/[区新]+$/, ""), color: "#60A5FA", lx: 800, ly: 600, avg: "", desc: "" };
+        return {
+          kind: "district",
+          id: "dist_" + idx,
+          name: d.n,
+          short: meta.short,
+          order: meta.order,
+          color: meta.color,
+          lx: meta.lx,
+          ly: meta.ly,
+          avg: meta.avg,
+          desc: meta.desc,
+          bbox: computeViewportRingsBbox(rings, RAW_DATA.w, RAW_DATA.h),
+          rings,
+        };
+      }).sort((a, b) => a.order - b.order),
       sea: RAW_DATA.sea.map(s => decodeLine(s, 1)),
       coast: (RAW_DATA.coast || []).map(s => decodeLine(s, 1)),
       islands: RAW_DATA.islands.map(s => decodeLine(s, 1)),
@@ -860,6 +945,7 @@
       showPrices: true,
       highlightMode: "unified",
       darkMap: true,
+      showDistricts: true,
       showS20: false,
       showPlates: true,
       showLandmarks: true,
@@ -899,9 +985,11 @@
     const btnModeColor = document.getElementById("btnModeColor");
     const btnModeUnified = document.getElementById("btnModeUnified");
     const btnMapTheme = document.getElementById("btnMapTheme");
+    const btnDistricts = document.getElementById("btnDistricts");
     const btnS20 = document.getElementById("btnS20");
     const btnPlates = document.getElementById("btnPlates");
     const btnLandmarks = document.getElementById("btnLandmarks");
+    const keyDistRow = document.getElementById("keyDistRow");
     const btnExport = document.getElementById("btnExport");
     const btnShowAll = document.getElementById("btnShowAll");
     const tabAll = document.getElementById("tabAll");
@@ -1078,6 +1166,7 @@
 
     function findItem(ref) {
       if (!ref) return null;
+      if (ref.kind === "district") return MAP.districts.find(d => d.id === ref.id);
       if (ref.kind === "hospital") return MAP.hospitals.find(h => h.id === ref.id);
       if (ref.kind === "plate") return MAP.plates.find(p => p.id === ref.id);
       return ref.kind === "metro"
@@ -1241,7 +1330,7 @@
         if (close) c.closePath();
       }
 
-      // 1. District landmasses (fill first)
+      // 1. District landmasses (base fill)
       c.fillStyle = pal.land;
       c.lineJoin = "round";
       c.beginPath();
@@ -1249,6 +1338,31 @@
         for (const r of d.rings) tracePoly(r, true);
       }
       c.fill();
+
+      // 1a. Distinct translucent tint per administrative district when 区界 is enabled (or a district is focused)
+      const focusedDistId =
+        (state.selected && state.selected.kind === "district" && state.selected.id) ||
+        (state.hovered && state.hovered.kind === "district" && state.hovered.id) ||
+        null;
+      if (state.showDistricts || focusedDistId) {
+        c.save();
+        for (const d of MAP.districts) {
+          const isFocus = d.id === focusedDistId;
+          if (!state.showDistricts && !isFocus) continue;
+          c.beginPath();
+          for (const r of d.rings) tracePoly(r, true);
+          c.fillStyle = d.color;
+          if (isFocus) {
+            c.globalAlpha = dark ? 0.22 : 0.24;
+          } else if (focusedDistId) {
+            c.globalAlpha = dark ? 0.04 : 0.05;
+          } else {
+            c.globalAlpha = dark ? 0.10 : 0.13;
+          }
+          c.fill();
+        }
+        c.restore();
+      }
 
       // 1b. Real Subdistrict / Plate Boundary Lines (街道/镇真实分界线，放大 >= 1.25x 平滑渐显)
       if (state.showPlates && MAP.subBorders.length > 0 && (relZoom >= 1.22 || exportMode)) {
@@ -1264,15 +1378,57 @@
         c.restore();
       }
 
-      // 1c. District Boundaries (区界实线，始终清晰高于下属板块分界线)
+      // 1c. Administrative District Boundaries (徐汇、杨浦等 14 个行政区实线边界，明显粗于街道虚线)
       c.save();
-      c.strokeStyle = pal.landStroke;
-      c.lineWidth = Math.max(1.0, (relZoom >= 1.3 || exportMode ? 1.85 : 1.15) / sc);
-      c.beginPath();
-      for (const d of MAP.districts) {
-        for (const r of d.rings) tracePoly(r, true);
+      c.lineJoin = "round";
+      if (state.showDistricts) {
+        // Subtle outer contrast stroke so district lines read sharply over tinted fills
+        c.strokeStyle = dark ? "rgba(7, 18, 34, 0.72)" : "rgba(255, 255, 255, 0.85)";
+        c.lineWidth = Math.max(2.2, (exportMode ? 3.8 : 3.2) / sc);
+        c.beginPath();
+        for (const d of MAP.districts) {
+          for (const r of d.rings) tracePoly(r, true);
+        }
+        c.stroke();
+
+        c.strokeStyle = dark ? "rgba(147, 197, 253, 0.78)" : "rgba(51, 65, 85, 0.72)";
+        c.lineWidth = Math.max(1.3, (exportMode ? 2.4 : (relZoom >= 1.3 ? 2.1 : 1.75)) / sc);
+        c.beginPath();
+        for (const d of MAP.districts) {
+          for (const r of d.rings) tracePoly(r, true);
+        }
+        c.stroke();
+      } else {
+        c.strokeStyle = pal.landStroke;
+        c.lineWidth = Math.max(0.9, 1.0 / sc);
+        c.beginPath();
+        for (const d of MAP.districts) {
+          for (const r of d.rings) tracePoly(r, true);
+        }
+        c.stroke();
       }
-      c.stroke();
+
+      // Luminous highlight outline for selected or hovered district (e.g. 徐汇区 / 杨浦区)
+      if (focusedDistId) {
+        const fd = MAP.districts.find(d => d.id === focusedDistId);
+        if (fd) {
+          c.beginPath();
+          for (const r of fd.rings) tracePoly(r, true);
+          c.strokeStyle = fd.color;
+          c.globalAlpha = dark ? 0.36 : 0.28;
+          c.lineWidth = Math.max(6.0, 9.0 / sc);
+          c.stroke();
+
+          c.globalAlpha = 1.0;
+          c.lineWidth = Math.max(2.2, 3.0 / sc);
+          c.stroke();
+
+          c.strokeStyle = "#ffffff";
+          c.globalAlpha = dark ? 0.65 : 0.45;
+          c.lineWidth = Math.max(0.8, 1.0 / sc);
+          c.stroke();
+        }
+      }
       c.restore();
 
       // 2. Waterways
@@ -1346,17 +1502,29 @@
       c.stroke();
       c.restore();
 
-      // 7. District watermark labels (gently soften as subdistrict plates appear on zoom)
+      // 7. District watermark labels (all 14 districts including 虹口 & 奉贤; crisp & haloed when 区界 is ON)
       c.save();
-      const plateFade = (state.showPlates && !exportMode) ? Math.max(0, Math.min(1, (relZoom - 1.25) / 0.5)) : 0;
-      c.globalAlpha = 1 - plateFade * 0.45;
-      c.fillStyle = pal.districtText;
-      const distFont = Math.round((exportMode ? 22 : (viewH > 550 ? 13 : 11)) / sc);
-      c.font = `600 ${distFont}px -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif`;
+      const plateFade = (state.showPlates && !exportMode) ? Math.max(0, Math.min(1, (relZoom - 1.35) / 0.65)) : 0;
+      const distFont = Math.round((exportMode ? 24 : (state.showDistricts ? (viewH > 550 ? 14 : 12) : (viewH > 550 ? 13 : 11))) / sc);
+      c.font = `700 ${distFont}px -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif`;
       c.textAlign = "center";
       c.textBaseline = "middle";
-      for (const dl of MAP.districtLabels) {
-        c.fillText(dl.name, dl.x, dl.y);
+      c.lineJoin = "round";
+      for (const d of MAP.districts) {
+        const isFocus = d.id === focusedDistId;
+        c.globalAlpha = isFocus
+          ? 0.98
+          : (state.showDistricts ? (0.86 - plateFade * 0.42) : (0.55 - plateFade * 0.25));
+        const labelTxt = d.name;
+        if (state.showDistricts || isFocus) {
+          c.strokeStyle = dark ? "rgba(7, 18, 34, 0.88)" : "rgba(255, 255, 255, 0.92)";
+          c.lineWidth = Math.max(2.5, (isFocus ? 4.5 : 3.2) / sc);
+          c.strokeText(labelTxt, d.lx, d.ly);
+          c.fillStyle = isFocus ? d.color : (dark ? "#dbeafe" : "#1e293b");
+        } else {
+          c.fillStyle = pal.districtText;
+        }
+        c.fillText(labelTxt, d.lx, d.ly);
       }
       c.restore();
 
@@ -1365,7 +1533,12 @@
         spot && state.hovered && (state.hovered.kind === "elevated" || state.hovered.kind === "metro")
           ? state.hovered
           : null;
-      const hasSelection = !!(state.selected && state.selected.kind !== "hospital" && state.selected.kind !== "plate");
+      const hasSelection = !!(
+        state.selected &&
+        state.selected.kind !== "hospital" &&
+        state.selected.kind !== "plate" &&
+        state.selected.kind !== "district"
+      );
       const metroSelectedOrHovered =
         (state.selected && state.selected.kind === "metro") ||
         (!spot && state.hovered && state.hovered.kind === "metro");
@@ -2254,7 +2427,18 @@
       // Slightly prioritize elevated roads when both overlap, unless a metro line is already selected
       if (state.showElevated) scanList(MAP.elevated, "elevated", 0.85);
       if (state.showMetro) scanList(MAP.metro, "metro", 1.0);
-      return best;
+      if (best) return best;
+
+      // 4. Fallback: allow clicking/hovering directly on any of the 14 district name labels when 区界 is ON
+      if (state.showDistricts && !state.plateSpotlight) {
+        for (const d of MAP.districts) {
+          const [dx, dy] = mapToScreen(d.lx, d.ly);
+          if (Math.abs(sx - dx) <= 28 && Math.abs(sy - dy) <= 12) {
+            return { kind: "district", id: d.id };
+          }
+        }
+      }
+      return null;
     }
 
     function updateOverlaysTheme() {
@@ -2374,7 +2558,47 @@
       }
       infoCard.style.display = "block";
       if (item) {
-        if (item.kind === "hospital") {
+        if (item.kind === "district") {
+          infoDot.style.background = item.color;
+          infoDot.style.boxShadow = `0 0 8px ${item.color}`;
+          infoTag.style.display = "inline-block";
+          infoTag.textContent = "行政区";
+          infoTag.style.background = "rgba(148,163,184,0.22)";
+          infoTag.style.color = item.color;
+          infoTitle.textContent = `${item.name}${item.avg ? " · 区参考均价 " + item.avg + "/㎡" : ""}`;
+          infoDesc.textContent = item.desc || "";
+
+          const distPlates = MAP.plates.filter(p => p.d === item.short).sort((a, b) => (b.p || 0) - (a.p || 0));
+          const distHosps = MAP.hospitals.filter(h => h.dist === item.short);
+          const topPlates = distPlates.slice(0, 5).map(p => {
+            const pc = getPriceColor(p.p);
+            return `<button type="button" class="prox-chip" data-kind="plate" data-id="${p.id}" style="--chip-col:${pc};">${p.n} <span style="color:${pc};font-weight:700;">${p.p.toFixed(1)}万</span></button>`;
+          }).join("");
+          const topHosps = distHosps.slice(0, 4).map(h => {
+            const hc = HOSP_COLORS[h.cat] || HOSP_COLORS.general;
+            return `<button type="button" class="prox-chip" data-kind="hospital" data-id="${h.id}" style="--chip-col:${hc.bg};"><span style="color:${hc.bg};font-weight:800;">+</span>${h.short}</button>`;
+          }).join("");
+
+          infoProx.style.display = "flex";
+          infoProx.innerHTML = `
+            <div class="prox-row"><span class="prox-label" style="color:${item.color};">下属板块</span><span class="prox-val">${topPlates || `共 ${distPlates.length} 个`}</span></div>
+            <div class="prox-row"><span class="prox-label" style="color:#F87171;">区内三甲</span><span class="prox-val">${topHosps || "暂无收录"}</span></div>
+          `;
+          for (const chip of infoProx.querySelectorAll(".prox-chip")) {
+            const kind = chip.dataset.kind;
+            const id = chip.dataset.id;
+            chip.addEventListener("click", ev => {
+              ev.stopPropagation();
+              state.selected = { kind, id };
+              state.hovered = null;
+              state.pointerPos = null;
+              const target = findItem(state.selected);
+              if (target) focusItem(target);
+              updateHoverTip();
+              syncUI();
+            });
+          }
+        } else if (item.kind === "hospital") {
           infoProx.style.display = "none";
           const hc = HOSP_COLORS[item.cat] || HOSP_COLORS.general;
           infoDot.style.background = hc.bg;
@@ -2488,6 +2712,67 @@
       const showPriceSection = state.legendTab === "all" || state.legendTab === "price";
       hospSearch.style.display = state.legendTab === "hospital" ? "block" : "none";
       priceFilterWrap.style.display = state.legendTab === "price" ? "flex" : "none";
+
+      // --- Section 0: 14 Administrative Districts (行政区边界速选，仅在「全部」视图顶部展示) ---
+      if (state.legendTab === "all" && MAP.districts.length > 0) {
+        const banner = document.createElement("div");
+        banner.className = "section-banner";
+        banner.innerHTML = `
+          <span style="display:flex;align-items:center;gap:6px;">
+            <span style="display:inline-block;width:11px;height:11px;border-radius:3px;border:1.5px solid #60A5FA;background:rgba(96,165,250,0.25);"></span>
+            <span>行政区边界 (${MAP.districts.length})</span>
+          </span>
+        `;
+        const tog = document.createElement("button");
+        tog.className = "section-toggle";
+        tog.textContent = state.showDistricts ? "已显" : "隐藏";
+        tog.addEventListener("click", () => {
+          state.showDistricts = !state.showDistricts;
+          if (!state.showDistricts && state.selected && state.selected.kind === "district") state.selected = null;
+          syncUI();
+        });
+        banner.appendChild(tog);
+        routeList.appendChild(banner);
+
+        const grid = document.createElement("div");
+        grid.className = "dist-grid";
+        for (const d of MAP.districts) {
+          const btn = document.createElement("button");
+          btn.dataset.kind = "district";
+          btn.dataset.id = d.id;
+          const isSel = isItemMatch(state.selected, "district", d.id);
+          btn.className = "dist-chip" + (isSel ? " selected" : "");
+          btn.style.setProperty("--dist-col", d.color);
+          btn.style.opacity = !state.showDistricts && !isSel ? "0.45" : "1";
+          btn.innerHTML = `<span style="display:inline-block;width:6px;height:6px;border-radius:99px;background:${d.color};flex-shrink:0;"></span><span>${d.short}</span>`;
+          btn.addEventListener("mouseenter", () => {
+            state.hovered = { kind: "district", id: d.id };
+            state.pointerPos = null;
+            updateHoverTip();
+            updateInfoCard();
+            render();
+          });
+          btn.addEventListener("mouseleave", () => {
+            if (isItemMatch(state.hovered, "district", d.id)) {
+              state.hovered = null;
+              updateInfoCard();
+              render();
+            }
+          });
+          btn.addEventListener("click", () => {
+            if (!state.showDistricts) state.showDistricts = true;
+            if (isItemMatch(state.selected, "district", d.id)) {
+              resetView();
+            } else {
+              state.selected = { kind: "district", id: d.id };
+              focusItem(d);
+              syncUI();
+            }
+          });
+          grid.appendChild(btn);
+        }
+        routeList.appendChild(grid);
+      }
 
       // --- Section 1: Elevated Expressways ---
       if (showElevSection) {
@@ -2779,6 +3064,8 @@
       btnModeUnified.style.color = state.highlightMode === "unified" ? "var(--primary-foreground)" : "var(--muted-foreground)";
 
       btnMapTheme.textContent = state.darkMap ? "深色底图" : "浅色底图";
+      btnDistricts.className = `pill-btn ${state.showDistricts ? "active" : "muted"}`;
+      if (keyDistRow) keyDistRow.style.display = state.showDistricts ? "flex" : "none";
       btnS20.className = `pill-btn ${state.showS20 ? "active" : "muted"}`;
       btnPlates.className = `pill-btn ${state.showPlates ? "active" : "muted"}`;
       btnLandmarks.className = `pill-btn ${state.showLandmarks ? "active" : "muted"}`;
@@ -2859,6 +3146,11 @@
     btnModeColor.addEventListener("click", () => { state.highlightMode = "color"; syncUI(); });
     btnModeUnified.addEventListener("click", () => { state.highlightMode = "unified"; syncUI(); });
     btnMapTheme.addEventListener("click", () => { state.darkMap = !state.darkMap; syncUI(); });
+    btnDistricts.addEventListener("click", () => {
+      state.showDistricts = !state.showDistricts;
+      if (!state.showDistricts && state.selected && state.selected.kind === "district") state.selected = null;
+      syncUI();
+    });
     btnS20.addEventListener("click", () => { state.showS20 = !state.showS20; syncUI(); });
     btnPlates.addEventListener("click", () => { state.showPlates = !state.showPlates; syncUI(); });
     btnLandmarks.addEventListener("click", () => { state.showLandmarks = !state.showLandmarks; syncUI(); });

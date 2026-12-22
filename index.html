@@ -359,6 +359,134 @@
       background: rgba(56, 189, 248, 0.16);
       font-weight: 600;
     }
+
+    /* Community Search Bar & Dropdown */
+    .poi-search-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      flex: 0 1 255px;
+      min-width: 195px;
+    }
+    .poi-input-box {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      align-items: center;
+      border-radius: 6px;
+      border: 1px solid var(--card-border);
+      background: var(--card);
+      overflow: hidden;
+      transition: border-color 0.15s;
+    }
+    .poi-input-box:focus-within { border-color: var(--primary); }
+    #poiInput {
+      flex: 1;
+      min-width: 0;
+      padding: 4px 8px;
+      border: 0;
+      background: transparent;
+      color: var(--foreground);
+      font-size: 12px;
+      outline: none;
+    }
+    #poiSearchBtn {
+      padding: 4px 8px;
+      font-size: 11.5px;
+      font-weight: 600;
+      background: var(--primary);
+      color: var(--primary-foreground);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    #poiSearchBtn:hover { opacity: 0.9; }
+    #poiKeyBtn {
+      padding: 4px 6px;
+      border-radius: 6px;
+      border: 1px solid var(--card-border);
+      background: var(--card);
+      color: var(--muted-foreground);
+      font-size: 12px;
+      line-height: 1;
+      flex-shrink: 0;
+    }
+    #poiKeyBtn.has-key {
+      border-color: #10B981;
+      color: #10B981;
+    }
+    .poi-dropdown {
+      position: absolute;
+      top: calc(100% + 5px);
+      left: 0;
+      right: 0;
+      min-width: 270px;
+      max-height: 310px;
+      overflow-y: auto;
+      border-radius: 8px;
+      border: 1px solid var(--card-border);
+      background: var(--background);
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.42);
+      z-index: 60;
+      display: none;
+      padding: 4px;
+    }
+    .poi-item {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      padding: 6px 8px;
+      border-radius: 6px;
+      text-align: left;
+      color: var(--foreground);
+      transition: background 0.12s;
+    }
+    .poi-item:hover { background: var(--card); }
+    .poi-meta {
+      font-size: 11px;
+      color: var(--muted-foreground);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .poi-section-hdr {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 4px 8px;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--muted-foreground);
+    }
+    .poi-key-panel {
+      position: absolute;
+      top: calc(100% + 5px);
+      right: 0;
+      width: 280px;
+      border-radius: 8px;
+      border: 1px solid var(--card-border);
+      background: var(--background);
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+      z-index: 65;
+      display: none;
+      padding: 10px;
+      font-size: 12px;
+      color: var(--foreground);
+    }
+    .poi-key-input {
+      width: 100%;
+      margin-top: 6px;
+      padding: 5px 8px;
+      border-radius: 5px;
+      border: 1px solid var(--card-border);
+      background: var(--card);
+      color: var(--foreground);
+      font-size: 12px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      outline: none;
+    }
+    .poi-key-input:focus { border-color: var(--primary); }
     #routeList {
       flex: 1 1 0%;
       min-height: 0;
@@ -478,12 +606,21 @@
         gap: 6px !important;
       }
       #topBar {
-        flex-wrap: nowrap;
+        flex-wrap: wrap;
         padding-bottom: 6px;
         gap: 6px;
       }
       .toolbar-left {
         display: none;
+      }
+      .poi-search-wrap {
+        flex: 1 1 100%;
+        min-width: 0;
+      }
+      .poi-dropdown {
+        min-width: 0;
+        left: 0;
+        right: 0;
       }
       .toolbar-right {
         flex-wrap: nowrap;
@@ -571,6 +708,29 @@
       <div class="toolbar-left">
         <span style="display:inline-block;width:9px;height:9px;border-radius:999px;flex-shrink:0;background:#fbbf24;box-shadow:0 0 8px #fbbf24;"></span>
         <span style="font-weight:600;white-space:nowrap;">上海高架 · 地铁 · 三甲 · 板块房价地图</span>
+      </div>
+      <!-- Community / POI Search Box (Free OSM Nominatim + Optional AMap Key) -->
+      <div id="poiSearchWrap" class="poi-search-wrap">
+        <div class="poi-input-box">
+          <input id="poiInput" type="text" placeholder="搜上海小区/楼盘（如中远两湾城）" autocomplete="off" />
+          <button id="poiSearchBtn" type="button">定位</button>
+        </div>
+        <button id="poiKeyBtn" type="button" title="搜索引擎设置：默认免费 OSM，可填个人高德 Key 提高小区覆盖率">⚙</button>
+        <div id="poiDropdown" class="poi-dropdown route-scroll"></div>
+        <div id="poiKeyPanel" class="poi-key-panel">
+          <div style="display:flex;align-items:center;justify-content:space-between;font-weight:600;">
+            <span>小区搜索引擎设置</span>
+            <span id="poiEngineBadge" style="font-size:11px;padding:1px 6px;border-radius:4px;background:rgba(56,189,248,0.16);color:#38bdf8;">OSM 免费</span>
+          </div>
+          <div style="margin-top:5px;font-size:11px;color:var(--muted-foreground);line-height:1.45;">
+            默认使用 OpenStreetMap 免费接口（免 Key）。如需搜冷门/新建小区，可填入你在高德开放平台免费申请的 <b>Web 服务 Key</b>（仅存本机浏览器，不上传）：
+          </div>
+          <input id="poiKeyInput" type="password" class="poi-key-input" placeholder="粘贴高德 Web 服务 Key（选填）" />
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-top:8px;">
+            <button id="poiKeyClear" type="button" class="pill-btn muted" style="font-size:11px;padding:3px 7px;">清除切回 OSM</button>
+            <button id="poiKeySave" type="button" class="primary-btn" style="font-size:11px;padding:3px 9px;">保存并启用高德</button>
+          </div>
+        </div>
       </div>
       <div class="toolbar-right">
         <!-- Quick Layer Toggles -->
@@ -874,6 +1034,101 @@
 
     const KM_PER_UNIT = 68.55 / MAP.w;
 
+    // Exact WGS-84 Web Mercator projection matching Python data pipeline
+    const PROJ_MIN_LON = 121.14, PROJ_MAX_LON = 121.86;
+    const PROJ_MIN_LAT = 30.98, PROJ_MAX_LAT = 31.44;
+    function latToMerc(lat) {
+      return Math.log(Math.tan(Math.PI / 4 + (lat * Math.PI / 180) / 2));
+    }
+    const PROJ_MERC_MIN = latToMerc(PROJ_MIN_LAT);
+    const PROJ_MERC_MAX = latToMerc(PROJ_MAX_LAT);
+    function projectWgs84(lat, lon) {
+      const x = ((lon - PROJ_MIN_LON) / (PROJ_MAX_LON - PROJ_MIN_LON)) * MAP.w;
+      const y = ((PROJ_MERC_MAX - latToMerc(lat)) / (PROJ_MERC_MAX - PROJ_MERC_MIN)) * MAP.h;
+      return [Math.round(x * 10) / 10, Math.round(y * 10) / 10];
+    }
+
+    // Standard high-precision GCJ-02 -> WGS-84 conversion (for AMap POI coordinates)
+    function wgs2gcj(wLat, wLon) {
+      const a = 6378245.0, ee = 0.00669342162296594323;
+      const x = wLon - 105.0, y = wLat - 35.0;
+      let dLat = -100.0 + 2.0 * x + 3.0 * y + 0.2 * y * y + 0.1 * x * y + 0.2 * Math.sqrt(Math.abs(x));
+      dLat += ((20.0 * Math.sin(6.0 * x * Math.PI) + 20.0 * Math.sin(2.0 * x * Math.PI)) * 2.0) / 3.0;
+      dLat += ((20.0 * Math.sin(y * Math.PI) + 40.0 * Math.sin((y / 3.0) * Math.PI)) * 2.0) / 3.0;
+      dLat += ((160.0 * Math.sin((y / 12.0) * Math.PI) + 320.0 * Math.sin((y * Math.PI) / 30.0)) * 2.0) / 3.0;
+      let dLon = 300.0 + x + 2.0 * y + 0.1 * x * x + 0.1 * x * y + 0.1 * Math.sqrt(Math.abs(x));
+      dLon += ((20.0 * Math.sin(6.0 * x * Math.PI) + 20.0 * Math.sin(2.0 * x * Math.PI)) * 2.0) / 3.0;
+      dLon += ((20.0 * Math.sin(x * Math.PI) + 40.0 * Math.sin((x / 3.0) * Math.PI)) * 2.0) / 3.0;
+      dLon += ((150.0 * Math.sin((x / 12.0) * Math.PI) + 300.0 * Math.sin((x / 30.0) * Math.PI)) * 2.0) / 3.0;
+      const radLat = (wLat / 180.0) * Math.PI;
+      let magic = Math.sin(radLat);
+      magic = 1 - ee * magic * magic;
+      const sqrtMagic = Math.sqrt(magic);
+      dLat = (dLat * 180.0) / (((a * (1 - ee)) / (magic * sqrtMagic)) * Math.PI);
+      dLon = (dLon * 180.0) / ((a / sqrtMagic) * Math.cos(radLat) * Math.PI);
+      return [wLat + dLat, wLon + dLon];
+    }
+    function gcj2wgs(gLat, gLon) {
+      let wLat = gLat, wLon = gLon;
+      for (let i = 0; i < 4; i++) {
+        const [eLat, eLon] = wgs2gcj(wLat, wLon);
+        wLat += gLat - eLat;
+        wLon += gLon - eLon;
+      }
+      return [wLat, wLon];
+    }
+
+    function pointInFlatRing(x, y, ring) {
+      let inside = false;
+      const n = ring.length >> 1;
+      for (let i = 0, j = n - 1; i < n; j = i++) {
+        const xi = ring[i * 2], yi = ring[i * 2 + 1];
+        const xj = ring[j * 2], yj = ring[j * 2 + 1];
+        if (((yi > y) !== (yj > y)) && (x < ((xj - xi) * (y - yi)) / (yj - yi + 1e-12) + xi)) {
+          inside = !inside;
+        }
+      }
+      return inside;
+    }
+
+    function detectDistrictByPoint(x, y) {
+      for (const d of MAP.districts) {
+        for (const r of d.rings) {
+          if (pointInFlatRing(x, y, r)) return d;
+        }
+      }
+      return null;
+    }
+
+    function findNearestPlate(x, y) {
+      let best = null, bestD2 = Infinity;
+      for (const p of MAP.plates) {
+        const d2 = (p.x - x) ** 2 + (p.y - y) ** 2;
+        if (d2 < bestD2) { bestD2 = d2; best = p; }
+      }
+      return best ? { plate: best, distKm: Math.sqrt(bestD2) * KM_PER_UNIT } : null;
+    }
+
+    function loadSavedPins() {
+      try {
+        const raw = localStorage.getItem("sh_map_pins");
+        const arr = raw ? JSON.parse(raw) : [];
+        return Array.isArray(arr) ? arr.filter(p => p && typeof p.x === "number" && typeof p.y === "number") : [];
+      } catch (e) { return []; }
+    }
+    function savePins(pins) {
+      try { localStorage.setItem("sh_map_pins", JSON.stringify(pins)); } catch (e) {}
+    }
+    function loadAmapKey() {
+      try { return (localStorage.getItem("sh_map_amap_key") || "").trim(); } catch (e) { return ""; }
+    }
+    function saveAmapKey(k) {
+      try {
+        if (k) localStorage.setItem("sh_map_amap_key", k);
+        else localStorage.removeItem("sh_map_amap_key");
+      } catch (e) {}
+    }
+
     function getPriceColor(val) {
       if (val >= 10) return "#F43F5E";
       if (val >= 8) return "#FB923C";
@@ -953,10 +1208,12 @@
       hospQuery: "",
       priceQuery: "",
       priceBand: "all", // "all" | "lt4" | "4_6" | "6_8" | "8_10" | "10p"
-      selected: null,   // { kind: "elevated"|"metro"|"hospital"|"plate", id: string } | null
-      hovered: null,    // { kind: "elevated"|"metro"|"hospital"|"plate", id: string } | null
+      selected: null,   // { kind: "elevated"|"metro"|"hospital"|"plate"|"district"|"pin", id: string } | null
+      hovered: null,    // { kind: "elevated"|"metro"|"hospital"|"plate"|"district"|"pin", id: string } | null
       pointerPos: null, // { x, y } relative to mapWrap for cursor hover tooltip
       plateSpotlight: null, // computed nearest { plate, elevated[], metro[], hsr, hospitals[], elevIds, metroIds, hospIds }
+      pins: loadSavedPins(),
+      amapKey: loadAmapKey(),
       cx: 775,
       cy: 555,
       scale: 0.5,
@@ -1011,6 +1268,16 @@
     const infoProx = document.getElementById("infoProx");
     const infoCloseBtn = document.getElementById("infoCloseBtn");
     const hoverTip = document.getElementById("hoverTip");
+    const poiSearchWrap = document.getElementById("poiSearchWrap");
+    const poiInput = document.getElementById("poiInput");
+    const poiSearchBtn = document.getElementById("poiSearchBtn");
+    const poiKeyBtn = document.getElementById("poiKeyBtn");
+    const poiDropdown = document.getElementById("poiDropdown");
+    const poiKeyPanel = document.getElementById("poiKeyPanel");
+    const poiEngineBadge = document.getElementById("poiEngineBadge");
+    const poiKeyInput = document.getElementById("poiKeyInput");
+    const poiKeySave = document.getElementById("poiKeySave");
+    const poiKeyClear = document.getElementById("poiKeyClear");
     const mobileDrawerHandle = document.getElementById("mobileDrawerHandle");
     const drawerArrow = document.getElementById("drawerArrow");
     const drawerHint = document.getElementById("drawerHint");
@@ -1166,6 +1433,7 @@
 
     function findItem(ref) {
       if (!ref) return null;
+      if (ref.kind === "pin") return state.pins.find(p => p.id === ref.id);
       if (ref.kind === "district") return MAP.districts.find(d => d.id === ref.id);
       if (ref.kind === "hospital") return MAP.hospitals.find(h => h.id === ref.id);
       if (ref.kind === "plate") return MAP.plates.find(p => p.id === ref.id);
@@ -1252,9 +1520,9 @@
     }
 
     function syncSpotlightState() {
-      if (state.selected && state.selected.kind === "plate") {
-        const pl = findItem(state.selected);
-        state.plateSpotlight = pl ? computePlateSpotlight(pl) : null;
+      if (state.selected && (state.selected.kind === "plate" || state.selected.kind === "pin")) {
+        const target = findItem(state.selected);
+        state.plateSpotlight = target ? computePlateSpotlight(target) : null;
       } else {
         state.plateSpotlight = null;
       }
@@ -1537,7 +1805,8 @@
         state.selected &&
         state.selected.kind !== "hospital" &&
         state.selected.kind !== "plate" &&
-        state.selected.kind !== "district"
+        state.selected.kind !== "district" &&
+        state.selected.kind !== "pin"
       );
       const metroSelectedOrHovered =
         (state.selected && state.selected.kind === "metro") ||
@@ -2212,8 +2481,8 @@
           }
         }
 
-        // Plate origin glowing anchor ring
-        const pCol = getPriceColor(pl.p);
+        // Origin glowing anchor ring (plate or community pin)
+        const pCol = pl.kind === "pin" ? "#22D3EE" : getPriceColor(pl.p);
         c.beginPath();
         c.arc(px, py, 6, 0, Math.PI * 2);
         c.fillStyle = pCol;
@@ -2222,6 +2491,80 @@
         c.strokeStyle = "#ffffff";
         c.stroke();
 
+        c.restore();
+      }
+
+      // 14. Pinned Communities / Custom Search Markers (用户搜出来并钉住的小区)
+      if (state.pins.length > 0) {
+        c.save();
+        const fam = '-apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif';
+        const orderedPins = [...state.pins].sort((a, b) => {
+          const pa = isItemMatch(state.selected, "pin", a.id) ? 2 : isItemMatch(state.hovered, "pin", a.id) ? 1 : 0;
+          const pb = isItemMatch(state.selected, "pin", b.id) ? 2 : isItemMatch(state.hovered, "pin", b.id) ? 1 : 0;
+          return pa - pb;
+        });
+
+        for (const pin of orderedPins) {
+          const [sx, sy] = mapToScreen(pin.x, pin.y, W, H, cx, cy, sc);
+          if (sx < -40 || sx > W + 40 || sy < -40 || sy > H + 40) continue;
+
+          const isSel = isItemMatch(state.selected, "pin", pin.id);
+          const isHov = isItemMatch(state.hovered, "pin", pin.id);
+          const isFocus = isSel || isHov;
+          const pinCol = isFocus ? "#22D3EE" : "#06B6D4";
+          const sz = exportMode ? 15 : (isFocus ? 11.5 : 9.5);
+
+          // Pulsing halo
+          c.save();
+          c.globalAlpha = isFocus ? 0.34 : 0.22;
+          c.beginPath();
+          c.arc(sx, sy, sz * 1.9, 0, Math.PI * 2);
+          c.fillStyle = pinCol;
+          c.fill();
+
+          // Teardrop pin shape anchored exactly at (sx, sy)
+          c.globalAlpha = 1;
+          c.beginPath();
+          c.moveTo(sx, sy);
+          c.bezierCurveTo(sx - sz * 0.9, sy - sz * 1.15, sx - sz * 1.05, sy - sz * 2.25, sx, sy - sz * 2.4);
+          c.bezierCurveTo(sx + sz * 1.05, sy - sz * 2.25, sx + sz * 0.9, sy - sz * 1.15, sx, sy);
+          c.closePath();
+          c.fillStyle = pinCol;
+          c.fill();
+          c.lineWidth = exportMode ? 3 : 2;
+          c.strokeStyle = "#ffffff";
+          c.stroke();
+
+          // Inner white dot
+          c.beginPath();
+          c.arc(sx, sy - sz * 1.55, sz * 0.34, 0, Math.PI * 2);
+          c.fillStyle = "#ffffff";
+          c.fill();
+
+          // Community name pill above pin
+          const txt = pin.name;
+          c.font = `700 ${exportMode ? 22 : (isFocus ? 12 : 11)}px ${fam}`;
+          const tw = c.measureText(txt).width;
+          const padX = exportMode ? 12 : 7;
+          const bh = exportMode ? 30 : (isFocus ? 21 : 19);
+          const bw = tw + padX * 2;
+          const bx = sx - bw / 2;
+          const by = sy - sz * 2.4 - bh - 5;
+
+          c.beginPath();
+          c.roundRect ? c.roundRect(bx, by, bw, bh, 5) : c.rect(bx, by, bw, bh);
+          c.fillStyle = dark ? "rgba(8, 22, 38, 0.94)" : "rgba(255, 255, 255, 0.96)";
+          c.fill();
+          c.lineWidth = isFocus ? 1.6 : 1.1;
+          c.strokeStyle = pinCol;
+          c.stroke();
+
+          c.fillStyle = dark ? "#ecfeff" : "#0e7490";
+          c.textAlign = "center";
+          c.textBaseline = "middle";
+          c.fillText(txt, sx, by + bh / 2 + 0.5);
+          c.restore();
+        }
         c.restore();
       }
     }
@@ -2296,10 +2639,10 @@
         flyTo(item.x, item.y, Math.max(state.scale, baseFitScale * 3.1));
         return;
       }
-      if (item.kind === "plate") {
+      if (item.kind === "plate" || item.kind === "pin") {
         const sp = computePlateSpotlight(item);
         state.plateSpotlight = sp;
-        // Frame the plate + its nearest elevated road, metro, and hospital comfortably
+        // Frame the plate/pin + its nearest elevated road, metro, and hospital comfortably
         const pts = [[item.x, item.y]];
         if (sp.elevated[0]) pts.push([sp.elevated[0].nx, sp.elevated[0].ny]);
         if (sp.metro[0]) pts.push([sp.metro[0].nx, sp.metro[0].ny]);
@@ -2315,7 +2658,7 @@
         const rw = Math.max(150, (maxX - minX) * 1.45);
         const rh = Math.max(150, (maxY - minY) * 1.45);
         const fit = Math.min((viewW * 0.72) / rw, (viewH * 0.72) / rh);
-        flyTo(rcx, rcy, Math.min(baseFitScale * 3.2, Math.max(baseFitScale * 1.55, fit)));
+        flyTo(rcx, rcy, Math.min(baseFitScale * 3.4, Math.max(baseFitScale * 1.7, fit)));
         return;
       }
       const [minX, minY, maxX, maxY] = item.bbox;
@@ -2348,7 +2691,20 @@
     }
 
     function hitTestAny(sx, sy) {
-      // 1. Check hospital point markers first (higher spatial precision!)
+      // 0. Check pinned community markers first (highest priority!)
+      if (state.pins.length > 0) {
+        for (let i = state.pins.length - 1; i >= 0; i--) {
+          const pin = state.pins[i];
+          const [px, py] = mapToScreen(pin.x, pin.y);
+          // Hit either the teardrop pin body or its label box above it
+          const dPin = (sx - px) ** 2 + (sy - (py - 12)) ** 2;
+          if (dPin <= 18 * 18 || (Math.abs(sx - px) <= 52 && sy >= py - 52 && sy <= py + 6)) {
+            return { kind: "pin", id: pin.id };
+          }
+        }
+      }
+
+      // 1. Check hospital point markers (higher spatial precision!)
       if (state.showHospitals && MAP.hospitals.length > 0) {
         let bestH = null;
         let bestD2 = 12 * 12;
@@ -2502,7 +2858,8 @@
           km = hitE ? hitE.distKm : closestPointOnLines(sp.plate.x, sp.plate.y, item.lines).distKm;
         }
         if (km !== null) {
-          distBadge = `<span style="font-size:11px;font-weight:500;opacity:0.82;">距${sp.plate.n} ${km.toFixed(1)}km</span>`;
+          const originName = sp.plate.kind === "pin" ? sp.plate.name : sp.plate.n;
+          distBadge = `<span style="font-size:11px;font-weight:500;opacity:0.82;">距${originName} ${km.toFixed(1)}km</span>`;
         }
       }
 
@@ -2545,7 +2902,7 @@
       const keepPlateCard =
         state.plateSpotlight &&
         state.selected &&
-        state.selected.kind === "plate" &&
+        (state.selected.kind === "plate" || state.selected.kind === "pin") &&
         state.hovered &&
         (state.hovered.kind === "elevated" || state.hovered.kind === "metro");
       const activeRef = keepPlateCard ? state.selected : (state.hovered || state.selected);
@@ -2558,7 +2915,86 @@
       }
       infoCard.style.display = "block";
       if (item) {
-        if (item.kind === "district") {
+        if (item.kind === "pin") {
+          infoDot.style.background = "#22D3EE";
+          infoDot.style.boxShadow = "0 0 8px #22D3EE";
+          infoTag.style.display = "inline-block";
+          infoTag.textContent = item.dist ? `${item.dist} · 小区定位` : "小区定位";
+          infoTag.style.background = "rgba(34,211,238,0.20)";
+          infoTag.style.color = state.darkMap ? "#67e8f9" : "#0e7490";
+          infoTitle.textContent = item.name;
+          const np = findNearestPlate(item.x, item.y);
+          const plateInfo = np ? `近${np.plate.n}板块（参考均价 ${np.plate.p.toFixed(1)}万/㎡）` : "";
+          infoDesc.textContent = [item.addr, plateInfo].filter(Boolean).join(" · ") || `坐标 ${item.lat.toFixed(4)}, ${item.lon.toFixed(4)}`;
+
+          const sp = (state.plateSpotlight && state.plateSpotlight.plate.id === item.id)
+            ? state.plateSpotlight
+            : computePlateSpotlight(item);
+          if (sp) {
+            const elevChips = sp.elevated.map((e, i) => {
+              const col = getElevatedColor(e.road, true);
+              return `<button type="button" class="prox-chip" data-kind="elevated" data-id="${e.road.id}" style="--chip-col:${col};"><span style="display:inline-block;width:8px;height:3px;border-radius:99px;background:${col};"></span>${i === 0 ? "<strong>" + e.road.short + "</strong>" : e.road.short} ${e.distKm.toFixed(1)}km</button>`;
+            }).join("");
+            const metroChips = sp.metro.map((m, i) => {
+              const col = getMetroColor(m.line);
+              return `<button type="button" class="prox-chip" data-kind="metro" data-id="${m.line.id}" style="--chip-col:${col};"><span style="display:inline-block;width:8px;height:0;border-top:2px dashed ${col};"></span>${i === 0 ? "<strong>" + m.line.short + "</strong>" : m.line.short} ${m.distKm.toFixed(1)}km</button>`;
+            }).join("");
+            const hsrTxt = sp.hsr ? `<span style="padding:1px 2px;"><strong>${sp.hsr.station.name}</strong> ${sp.hsr.distKm.toFixed(1)}km（直线）</span>` : "—";
+            const hospChips = sp.hospitals.map((h, i) => {
+              const hc = HOSP_COLORS[h.hospital.cat] || HOSP_COLORS.general;
+              return `<button type="button" class="prox-chip" data-kind="hospital" data-id="${h.hospital.id}" style="--chip-col:${hc.bg};"><span style="color:${hc.bg};font-weight:800;">+</span>${i === 0 ? "<strong>" + h.hospital.short + "</strong>" : h.hospital.short} ${h.distKm.toFixed(1)}km</button>`;
+            }).join("");
+            infoProx.style.display = "flex";
+            infoProx.innerHTML = `
+              <div class="prox-row"><span class="prox-label" style="color:#FBBF24;">最近高架</span><span class="prox-val">${elevChips}</span></div>
+              <div class="prox-row"><span class="prox-label" style="color:#38BDF8;">最近地铁</span><span class="prox-val">${metroChips}</span></div>
+              <div class="prox-row"><span class="prox-label" style="color:#818CF8;">最近高铁</span><span class="prox-val">${hsrTxt}</span></div>
+              <div class="prox-row"><span class="prox-label" style="color:#F87171;">最近三甲</span><span class="prox-val">${hospChips}</span></div>
+              <div class="prox-row" style="margin-top:2px;justify-content:flex-end;">
+                <button type="button" id="btnRemovePin" class="prox-chip" style="--chip-col:#f43f5e;color:#f87171;border-color:rgba(244,63,94,0.35);">移除此小区图钉</button>
+              </div>
+            `;
+            for (const chip of infoProx.querySelectorAll(".prox-chip[data-kind]")) {
+              const kind = chip.dataset.kind;
+              const id = chip.dataset.id;
+              chip.addEventListener("mouseenter", () => {
+                state.hovered = { kind, id };
+                state.pointerPos = null;
+                updateProxChipHighlight();
+                updateHoverTip();
+                render();
+              });
+              chip.addEventListener("mouseleave", () => {
+                if (isItemMatch(state.hovered, kind, id)) {
+                  state.hovered = null;
+                  updateProxChipHighlight();
+                  updateHoverTip();
+                  render();
+                }
+              });
+              chip.addEventListener("click", ev => {
+                ev.stopPropagation();
+                state.selected = { kind, id };
+                state.hovered = null;
+                state.pointerPos = null;
+                const target = findItem(state.selected);
+                if (target) focusItem(target);
+                updateHoverTip();
+                syncUI();
+              });
+            }
+            const rmBtn = document.getElementById("btnRemovePin");
+            if (rmBtn) {
+              rmBtn.addEventListener("click", ev => {
+                ev.stopPropagation();
+                removePin(item.id);
+              });
+            }
+            updateProxChipHighlight();
+          } else {
+            infoProx.style.display = "none";
+          }
+        } else if (item.kind === "district") {
           infoDot.style.background = item.color;
           infoDot.style.boxShadow = `0 0 8px ${item.color}`;
           infoTag.style.display = "inline-block";
@@ -3371,7 +3807,7 @@
           const stayOnPlateCard =
             state.plateSpotlight &&
             state.selected &&
-            state.selected.kind === "plate" &&
+            (state.selected.kind === "plate" || state.selected.kind === "pin") &&
             (!hit || hit.kind === "elevated" || hit.kind === "metro") &&
             (!prevHovered || prevHovered.kind === "elevated" || prevHovered.kind === "metro");
           if (stayOnPlateCard) {
@@ -3429,7 +3865,7 @@
       hoverTip.style.display = "none";
       if (!state.dragging && state.hovered) {
         state.hovered = null;
-        if (state.plateSpotlight && state.selected && state.selected.kind === "plate") {
+        if (state.plateSpotlight && state.selected && (state.selected.kind === "plate" || state.selected.kind === "pin")) {
           updateProxChipHighlight();
         } else {
           updateInfoCard();
@@ -3437,6 +3873,279 @@
         render();
       }
     });
+
+    // --- Community / POI Geocoding Search & Multi-Pin Manager ---
+    function updateEngineUI() {
+      const hasKey = !!state.amapKey;
+      poiKeyBtn.classList.toggle("has-key", hasKey);
+      poiEngineBadge.textContent = hasKey ? "高德高精度" : "OSM 免费";
+      poiEngineBadge.style.background = hasKey ? "rgba(16,185,129,0.18)" : "rgba(56,189,248,0.16)";
+      poiEngineBadge.style.color = hasKey ? "#10b981" : "#38bdf8";
+      poiKeyInput.value = state.amapKey;
+    }
+
+    function addOrFocusPin(cand) {
+      const [x, y] = projectWgs84(cand.lat, cand.lon);
+      if (x < -120 || x > MAP.w + 120 || y < -120 || y > MAP.h + 120) {
+        showDropdownMessage("该位置超出上海主城地图范围，请确认是否为上海小区。");
+        return;
+      }
+      const existing = state.pins.find(p => p.name === cand.name && Math.hypot(p.x - x, p.y - y) < 8);
+      let pin = existing;
+      if (!pin) {
+        const detDist = detectDistrictByPoint(x, y);
+        pin = {
+          kind: "pin",
+          id: "pin_" + Date.now() + "_" + Math.floor(Math.random() * 1000),
+          name: cand.name,
+          n: cand.name,
+          addr: cand.addr || "",
+          dist: cand.dist || (detDist ? detDist.short + "区" : ""),
+          x,
+          y,
+          lat: cand.lat,
+          lon: cand.lon,
+          src: cand.src || "OSM",
+        };
+        state.pins.push(pin);
+        savePins(state.pins);
+      }
+      poiDropdown.style.display = "none";
+      state.selected = { kind: "pin", id: pin.id };
+      state.hovered = null;
+      state.pointerPos = null;
+      focusItem(pin);
+      syncUI();
+    }
+
+    function removePin(pinId) {
+      state.pins = state.pins.filter(p => p.id !== pinId);
+      savePins(state.pins);
+      if (isItemMatch(state.selected, "pin", pinId)) {
+        state.selected = null;
+        state.plateSpotlight = null;
+      }
+      syncUI();
+    }
+
+    function showDropdownMessage(msg) {
+      poiDropdown.innerHTML = `<div style="padding:10px;font-size:12px;color:var(--muted-foreground);text-align:center;">${msg}</div>`;
+      poiDropdown.style.display = "block";
+    }
+
+    function showSavedPinsDropdown() {
+      if (state.pins.length === 0) {
+        poiDropdown.style.display = "none";
+        return;
+      }
+      poiDropdown.innerHTML = "";
+      const hdr = document.createElement("div");
+      hdr.className = "poi-section-hdr";
+      hdr.innerHTML = `<span>已定位小区 (${state.pins.length})</span>`;
+      const clr = document.createElement("button");
+      clr.type = "button";
+      clr.style.cssText = "font-size:11px;color:#f87171;";
+      clr.textContent = "清空全部";
+      clr.addEventListener("click", () => {
+        state.pins = [];
+        savePins([]);
+        if (state.selected && state.selected.kind === "pin") {
+          state.selected = null;
+          state.plateSpotlight = null;
+        }
+        poiDropdown.style.display = "none";
+        syncUI();
+      });
+      hdr.appendChild(clr);
+      poiDropdown.appendChild(hdr);
+
+      for (const pin of [...state.pins].reverse()) {
+        const row = document.createElement("div");
+        row.style.cssText = "display:flex;align-items:center;gap:4px;";
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "poi-item";
+        btn.style.flex = "1";
+        btn.innerHTML = `
+          <div style="display:flex;align-items:center;gap:5px;font-weight:600;font-size:12px;">
+            <span style="color:#22D3EE;">📍</span>
+            <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${pin.name}</span>
+            ${pin.dist ? `<span style="font-size:10.5px;color:var(--muted-foreground);font-weight:400;">${pin.dist}</span>` : ""}
+          </div>
+          ${pin.addr ? `<div class="poi-meta">${pin.addr}</div>` : ""}
+        `;
+        btn.addEventListener("click", () => {
+          poiDropdown.style.display = "none";
+          state.selected = { kind: "pin", id: pin.id };
+          focusItem(pin);
+          syncUI();
+        });
+        const del = document.createElement("button");
+        del.type = "button";
+        del.title = "移除图钉";
+        del.style.cssText = "padding:4px 7px;font-size:12px;color:var(--muted-foreground);border-radius:4px;";
+        del.textContent = "✕";
+        del.addEventListener("click", ev => {
+          ev.stopPropagation();
+          removePin(pin.id);
+          showSavedPinsDropdown();
+        });
+        row.appendChild(btn);
+        row.appendChild(del);
+        poiDropdown.appendChild(row);
+      }
+      poiDropdown.style.display = "block";
+    }
+
+    function renderSearchResults(candidates, engineLabel) {
+      if (!candidates.length) {
+        const hint = state.amapKey
+          ? "高德未搜到该上海小区，请尝试更完整的名称或路名。"
+          : "免费 OSM 未收录该小区，点右侧 ⚙ 填入免费高德 Key 可覆盖 99% 小区（也可直接粘贴经纬度）。";
+        showDropdownMessage(hint);
+        return;
+      }
+      poiDropdown.innerHTML = "";
+      const hdr = document.createElement("div");
+      hdr.className = "poi-section-hdr";
+      hdr.innerHTML = `<span>搜索结果 (${candidates.length})</span><span style="opacity:0.75;">来源：${engineLabel}</span>`;
+      poiDropdown.appendChild(hdr);
+
+      for (const c of candidates) {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "poi-item";
+        btn.innerHTML = `
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;font-weight:600;font-size:12px;">
+            <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${c.name}</span>
+            ${c.dist ? `<span style="font-size:10.5px;color:var(--primary);flex-shrink:0;">${c.dist}</span>` : ""}
+          </div>
+          <div class="poi-meta">${c.addr || `${c.lat.toFixed(4)}, ${c.lon.toFixed(4)}`}</div>
+        `;
+        btn.addEventListener("click", () => addOrFocusPin(c));
+        poiDropdown.appendChild(btn);
+      }
+      poiDropdown.style.display = "block";
+    }
+
+    async function runCommunitySearch() {
+      const q = poiInput.value.trim();
+      poiKeyPanel.style.display = "none";
+      if (!q) {
+        showSavedPinsDropdown();
+        return;
+      }
+
+      // 1. Direct coordinate input support (e.g. "31.254, 121.441" or "121.441, 31.254")
+      const coordMatch = q.match(/^(-?\d+(?:\.\d+)?)\s*[,，\s]\s*(-?\d+(?:\.\d+)?)$/);
+      if (coordMatch) {
+        let a = parseFloat(coordMatch[1]), b = parseFloat(coordMatch[2]);
+        let lat = a, lon = b;
+        if (a > 100 && b < 50) { lon = a; lat = b; }
+        addOrFocusPin({ name: `自选坐标 (${lat.toFixed(4)}, ${lon.toFixed(4)})`, addr: "WGS-84 经纬度直接定位", lat, lon, src: "COORD" });
+        return;
+      }
+
+      showDropdownMessage("正在搜索定位中…");
+      poiSearchBtn.disabled = true;
+
+      try {
+        if (state.amapKey) {
+          const url = `https://restapi.amap.com/v3/place/text?key=${encodeURIComponent(state.amapKey)}&keywords=${encodeURIComponent(q)}&city=%E4%B8%8A%E6%B5%B7&citylimit=true&offset=8&page=1&extensions=base`;
+          const resp = await fetch(url);
+          const data = await resp.json();
+          if (data.status !== "1") {
+            showDropdownMessage(`高德接口报错：${data.info || "请检查 Web 服务 Key 是否有效"}`);
+            return;
+          }
+          const cands = (data.pois || []).map(p => {
+            const parts = (p.location || "").split(",");
+            if (parts.length !== 2) return null;
+            const gLon = parseFloat(parts[0]), gLat = parseFloat(parts[1]);
+            if (isNaN(gLat) || isNaN(gLon)) return null;
+            const [lat, lon] = gcj2wgs(gLat, gLon);
+            const addrStr = typeof p.address === "string" ? p.address : "";
+            return {
+              name: p.name,
+              addr: [p.adname, addrStr].filter(Boolean).join(" · "),
+              dist: p.adname || "",
+              lat,
+              lon,
+              src: "高德",
+            };
+          }).filter(Boolean);
+          renderSearchResults(cands, "高德 POI");
+        } else {
+          const url = `https://nominatim.openstreetmap.org/search?format=json&addressdetails=1&limit=8&countrycodes=cn&viewbox=121.14,31.44,121.86,30.98&bounded=1&accept-language=zh-CN&q=${encodeURIComponent(q)}`;
+          const resp = await fetch(url, { headers: { Accept: "application/json" } });
+          if (!resp.ok) throw new Error("HTTP " + resp.status);
+          const arr = await resp.json();
+          const seen = new Set();
+          const cands = [];
+          for (const item of arr) {
+            const lat = parseFloat(item.lat), lon = parseFloat(item.lon);
+            if (isNaN(lat) || isNaN(lon)) continue;
+            const rawName = (item.name || (item.display_name || "").split(",")[0] || q).trim();
+            const key = rawName + "_" + lat.toFixed(3) + "_" + lon.toFixed(3);
+            if (seen.has(key)) continue;
+            seen.add(key);
+            const a = item.address || {};
+            const dist = a.city_district || a.county || a.suburb || "";
+            const road = a.road || a.neighbourhood || a.quarter || "";
+            cands.push({
+              name: rawName,
+              addr: [dist, road].filter(Boolean).join(" · ") || (item.display_name || "").split(",").slice(0, 3).join(" · "),
+              dist,
+              lat,
+              lon,
+              src: "OSM",
+            });
+          }
+          renderSearchResults(cands, "OSM Nominatim");
+        }
+      } catch (err) {
+        showDropdownMessage(`网络请求失败（${err.message || "可能受网络限制"}）。可点右侧 ⚙ 配置高德免费 Key 直连国内接口。`);
+      } finally {
+        poiSearchBtn.disabled = false;
+      }
+    }
+
+    poiSearchBtn.addEventListener("click", runCommunitySearch);
+    poiInput.addEventListener("keydown", e => {
+      if (e.key === "Enter") { e.preventDefault(); runCommunitySearch(); }
+      if (e.key === "Escape") { poiDropdown.style.display = "none"; }
+    });
+    poiInput.addEventListener("focus", () => {
+      poiKeyPanel.style.display = "none";
+      if (!poiInput.value.trim() && state.pins.length > 0) showSavedPinsDropdown();
+    });
+    poiKeyBtn.addEventListener("click", e => {
+      e.stopPropagation();
+      poiDropdown.style.display = "none";
+      const open = poiKeyPanel.style.display === "block";
+      poiKeyPanel.style.display = open ? "none" : "block";
+      if (!open) { updateEngineUI(); poiKeyInput.focus(); }
+    });
+    poiKeySave.addEventListener("click", () => {
+      state.amapKey = poiKeyInput.value.trim();
+      saveAmapKey(state.amapKey);
+      updateEngineUI();
+      poiKeyPanel.style.display = "none";
+      if (poiInput.value.trim()) runCommunitySearch();
+    });
+    poiKeyClear.addEventListener("click", () => {
+      state.amapKey = "";
+      saveAmapKey("");
+      updateEngineUI();
+      poiKeyPanel.style.display = "none";
+    });
+    document.addEventListener("click", e => {
+      if (!poiSearchWrap.contains(e.target)) {
+        poiDropdown.style.display = "none";
+        poiKeyPanel.style.display = "none";
+      }
+    });
+    updateEngineUI();
 
     canvas.addEventListener("wheel", e => {
       e.preventDefault();
